@@ -49,26 +49,7 @@ class AppTheme {
     final baseTextTheme = ThemeData(brightness: brightness).textTheme;
 
     switch (fontFamily) {
-      case 'nothing':
-        effectiveFontFamily = 'NType82';
-        textTheme = const TextTheme(
-          displayLarge: TextStyle(fontFamily: 'Ndot57'),
-          displayMedium: TextStyle(fontFamily: 'Ndot57'),
-          displaySmall: TextStyle(fontFamily: 'Ndot57'),
-          headlineLarge: TextStyle(fontFamily: 'Ndot57', fontWeight: FontWeight.bold),
-          headlineMedium: TextStyle(fontFamily: 'Ndot57', fontWeight: FontWeight.bold),
-          headlineSmall: TextStyle(fontFamily: 'Ndot57', fontWeight: FontWeight.bold),
-          titleLarge: TextStyle(fontFamily: 'Ndot57', fontWeight: FontWeight.bold),
-          titleMedium: TextStyle(fontFamily: 'Ndot57', fontWeight: FontWeight.bold),
-          titleSmall: TextStyle(fontFamily: 'Ndot57', fontWeight: FontWeight.bold),
-          bodyLarge: TextStyle(fontFamily: 'NType82'),
-          bodyMedium: TextStyle(fontFamily: 'NType82'),
-          bodySmall: TextStyle(fontFamily: 'NType82'),
-          labelLarge: TextStyle(fontFamily: 'NType82', fontWeight: FontWeight.bold),
-          labelMedium: TextStyle(fontFamily: 'NType82'),
-          labelSmall: TextStyle(fontFamily: 'NType82'),
-        );
-        break;
+
       case 'outfit':
         effectiveFontFamily = 'Outfit';
         textTheme = GoogleFonts.outfitTextTheme(baseTextTheme);
@@ -86,7 +67,8 @@ class AppTheme {
         break;
       case 'default':
       default:
-        effectiveFontFamily = 'LexendDeca';
+        effectiveFontFamily = GoogleFonts.googleSansFlex().fontFamily;
+        textTheme = GoogleFonts.googleSansFlexTextTheme(baseTextTheme);
         break;
     }
 

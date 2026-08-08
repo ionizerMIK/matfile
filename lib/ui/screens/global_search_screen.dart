@@ -594,7 +594,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
           // Filter Chips Row (NFile style)
           Container(
             height: 56,
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -609,7 +609,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                     borderRadius: BorderRadius.circular(16),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                       decoration: BoxDecoration(
                         color: isSelected
                             ? theme.colorScheme.primary.withAlpha(38)
@@ -631,6 +631,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                           Text(
                             filter,
                             style: TextStyle(
+                              fontSize: 13,
                               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                               color: isSelected
                                   ? theme.colorScheme.primary

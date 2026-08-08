@@ -36,7 +36,7 @@ The application requires the following permissions for full functionality:
 ## Building and Running
 1. Clone this repository.
 2. Run `flutter pub get` to install dependencies.
-3. Run `flutter run` on an Android device (API 21+ required).
+3. Run `flutter run` on an Android device (API 36+ required).
 
 ## Technologies Used
 - **Flutter & Dart**

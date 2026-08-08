@@ -8,11 +8,10 @@ import 'package:path/path.dart' as p;
 import '../models/file_item_model.dart';
 import '../models/folder_tab_model.dart';
 import '../models/file_filter_type.dart';
+import '../models/clipboard_entry.dart';
 import 'package:mime/mime.dart';
 import 'package:open_filex/open_filex.dart';
 import '../ui/screens/image_viewer_screen.dart';
-import '../ui/screens/video_player/video_player_screen.dart';
-import '../ui/screens/audio_player/audio_player_screen.dart';
 import '../ui/screens/text_editor_screen.dart';
 import '../ui/screens/document_viewer_screen.dart';
 import '../ui/screens/archive_viewer_screen.dart';
@@ -26,7 +25,6 @@ import '../services/app_manager_service.dart';
 import '../models/custom_shortcut_model.dart';
 import '../services/root_shizuku_service.dart';
 import '../services/recycle_bin_service.dart';
-import 'package:on_audio_query/on_audio_query.dart';
 import '../ui/widgets/open_with_sheet.dart';
 import '../ui/widgets/conflict_dialog.dart';
 import '../ui/widgets/file_action_dialogs.dart';
@@ -133,6 +131,8 @@ class FileManagerProvider extends ChangeNotifier {
     _rememberLastFolder = PreferencesService.getRememberLastFolder();
     _useMaterialIcons = PreferencesService.getUseMaterialIcons();
     _exitOption = PreferencesService.getExitOption();
+    _enableSwipeActions = PreferencesService.getEnableSwipeActions();
+    _enableSwipeToExecute = PreferencesService.getEnableSwipeToExecute();
 
     // One-time migration: reset PDF (and other documents) default open action to 'native' if it was set to 'external'
     if (!PreferencesService.getPdfResetDone()) {
@@ -209,7 +209,8 @@ class FileManagerProvider extends ChangeNotifier {
     _adaptiveMultiLineNames = PreferencesService.getAdaptiveMultiLineNames();
     _hideActionMenuButtons = PreferencesService.getHideActionMenuButtons();
     _trailingInfoType = PreferencesService.getTrailingInfoType();
-    _activeAppIcon = PreferencesService.getActiveAppIcon();
+    final savedIcon = PreferencesService.getActiveAppIcon();
+    _activeAppIcon = (savedIcon == 'logo2' || savedIcon == 'logo3') ? savedIcon : 'default';
     _hideActionText = PreferencesService.getHideActionText();
     _disableLeftBackGesture = PreferencesService.getDisableLeftBackGesture();
     _rememberLastFolder = PreferencesService.getRememberLastFolder();
@@ -259,14 +260,10 @@ class FileManagerProvider extends ChangeNotifier {
     await PreferencesService.saveActiveAppIcon(val);
 
     String alias = 'com.rubex.nfile.MainActivityDefault';
-    if (val == 'logo1') {
-      alias = 'com.rubex.nfile.MainActivityLogo1';
-    } else if (val == 'logo2') {
+    if (val == 'logo2') {
       alias = 'com.rubex.nfile.MainActivityLogo2';
     } else if (val == 'logo3') {
       alias = 'com.rubex.nfile.MainActivityLogo3';
-    } else if (val == 'logo4') {
-      alias = 'com.rubex.nfile.MainActivityLogo4';
     }
 
     await AppManagerService.changeAppIcon(alias);
@@ -629,6 +626,24 @@ class FileManagerProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _enableSwipeActions = true;
+  bool get enableSwipeActions => _enableSwipeActions;
+
+  void toggleEnableSwipeActions() {
+    _enableSwipeActions = !_enableSwipeActions;
+    PreferencesService.saveEnableSwipeActions(_enableSwipeActions);
+    notifyListeners();
+  }
+
+  bool _enableSwipeToExecute = true;
+  bool get enableSwipeToExecute => _enableSwipeToExecute;
+
+  void toggleEnableSwipeToExecute() {
+    _enableSwipeToExecute = !_enableSwipeToExecute;
+    PreferencesService.saveEnableSwipeToExecute(_enableSwipeToExecute);
+    notifyListeners();
+  }
+
   bool _showFolderFileCount = false;
   bool get showFolderFileCount => _showFolderFileCount;
 
@@ -841,7 +856,7 @@ class FileManagerProvider extends ChangeNotifier {
   }
 
   bool _hideActionMenuButtons = false;
-  bool get hideActionMenuButtons => _hideActionMenuButtons;
+  bool get hideActionMenuButtons => true;
 
   void toggleHideActionMenuButtons() {
     _hideActionMenuButtons = !_hideActionMenuButtons;
@@ -1256,16 +1271,20 @@ class FileManagerProvider extends ChangeNotifier {
   Set<String> get selectedPaths => activeTab.selectedPaths;
   bool get isSelectionMode => selectedPaths.isNotEmpty;
 
-  // --- Global Clipboard ---
+  // --- Global Clipboard Stack ---
+  static const int maxClipboardStackSize = 20;
+
   final List<String> _clipboardPaths = [];
   bool _isCut = false;
   String? _sourceArchiveForCut;
   List<String>? _internalSourcePathsForCut;
 
-  // Remote Clipboard support
+  // Remote Clipboard support (always mirrors the active/top entry)
   bool _isRemoteClipboard = false;
   final List<RemoteFileItem> _remoteClipboardItems = [];
   NetworkConnectionModel? _remoteClipboardConnection;
+
+  final List<ClipboardEntry> _clipboardStack = [];
 
   bool get hasClipboard => _clipboardPaths.isNotEmpty || _isRemoteClipboard;
   List<String> get clipboardPaths => _clipboardPaths;
@@ -1273,32 +1292,110 @@ class FileManagerProvider extends ChangeNotifier {
   bool get isRemoteClipboard => _isRemoteClipboard;
   List<RemoteFileItem> get remoteClipboardItems => _remoteClipboardItems;
   NetworkConnectionModel? get remoteClipboardConnection => _remoteClipboardConnection;
+  List<ClipboardEntry> get clipboardStack => List.unmodifiable(_clipboardStack);
+  int get clipboardStackCount => _clipboardStack.length;
 
   void setClipboard(List<String> paths, {required bool isCut, String? sourceArchive, List<String>? internalSourcePaths}) {
-    _clipboardPaths.clear();
-    _clipboardPaths.addAll(paths);
-    _isRemoteClipboard = false;
-    _remoteClipboardItems.clear();
-    _remoteClipboardConnection = null;
-    _isCut = isCut;
-    _sourceArchiveForCut = sourceArchive;
-    _internalSourcePathsForCut = internalSourcePaths;
-    notifyListeners();
+    _pushClipboardEntry(
+      ClipboardEntry.local(
+        paths: List.of(paths),
+        isCut: isCut,
+        sourceArchive: sourceArchive,
+        internalSourcePaths: internalSourcePaths,
+      ),
+    );
   }
 
   void setRemoteClipboard(List<RemoteFileItem> items, {required bool isCut, required NetworkConnectionModel connection}) {
-    _clipboardPaths.clear();
-    _isRemoteClipboard = true;
-    _remoteClipboardItems.clear();
-    _remoteClipboardItems.addAll(items);
-    _remoteClipboardConnection = connection;
-    _isCut = isCut;
-    _sourceArchiveForCut = null;
-    _internalSourcePathsForCut = null;
+    _pushClipboardEntry(
+      ClipboardEntry.remote(
+        remoteItems: List.of(items),
+        isCut: isCut,
+        remoteConnection: connection,
+      ),
+    );
+  }
+
+  void _pushClipboardEntry(ClipboardEntry entry) {
+    // Re-copying the exact same batch just moves it to the top instead of
+    // stacking a duplicate.
+    if (_clipboardStack.isNotEmpty && _clipboardStack.first.isDuplicateOf(entry)) {
+      _clipboardStack.removeAt(0);
+    }
+    _clipboardStack.insert(0, entry);
+    if (_clipboardStack.length > maxClipboardStackSize) {
+      _clipboardStack.removeLast();
+    }
+    _activateEntry(entry);
     notifyListeners();
   }
 
+  void _activateEntry(ClipboardEntry entry) {
+    if (entry.isRemote) {
+      _clipboardPaths.clear();
+      _isRemoteClipboard = true;
+      _remoteClipboardItems
+        ..clear()
+        ..addAll(entry.remoteItems!);
+      _remoteClipboardConnection = entry.remoteConnection;
+    } else {
+      _clipboardPaths
+        ..clear()
+        ..addAll(entry.paths);
+      _isRemoteClipboard = false;
+      _remoteClipboardItems.clear();
+      _remoteClipboardConnection = null;
+    }
+    _isCut = entry.isCut;
+    _sourceArchiveForCut = entry.sourceArchive;
+    _internalSourcePathsForCut = entry.internalSourcePaths;
+  }
+
+  /// Makes [entry] the active clipboard slot (without removing it) so the
+  /// regular paste actions target it.
+  void setActiveClipboardEntry(ClipboardEntry entry) {
+    if (!_clipboardStack.contains(entry)) return;
+    if (_clipboardStack.first == entry) return;
+    _clipboardStack.remove(entry);
+    _clipboardStack.insert(0, entry);
+    _activateEntry(entry);
+    notifyListeners();
+  }
+
+  /// Removes a single entry. If it was active, the next entry takes its place.
+  void removeClipboardEntry(ClipboardEntry entry) {
+    final index = _clipboardStack.indexOf(entry);
+    if (index < 0) return;
+    final wasActive = index == 0;
+    _clipboardStack.removeAt(index);
+    if (wasActive) {
+      if (_clipboardStack.isNotEmpty) {
+        _activateEntry(_clipboardStack.first);
+      } else {
+        _clearActiveSlot();
+      }
+    }
+    notifyListeners();
+  }
+
+  /// Forgets only the active entry, keeping the rest of the stack intact.
   void clearClipboard() {
+    if (_clipboardStack.isEmpty) {
+      _clearActiveSlot();
+      notifyListeners();
+      return;
+    }
+    removeClipboardEntry(_clipboardStack.first);
+  }
+
+  /// Wipes the entire stack.
+  void clearAllClipboard() {
+    _clipboardStack.clear();
+    _clearActiveSlot();
+    notifyListeners();
+  }
+
+  void _clearActiveSlot() {
     _clipboardPaths.clear();
     _isRemoteClipboard = false;
     _remoteClipboardItems.clear();
@@ -1306,7 +1403,6 @@ class FileManagerProvider extends ChangeNotifier {
     _isCut = false;
     _sourceArchiveForCut = null;
     _internalSourcePathsForCut = null;
-    notifyListeners();
   }
 
   final Set<String> _highlightedPaths = {};
@@ -2275,6 +2371,19 @@ class FileManagerProvider extends ChangeNotifier {
     }
   }
 
+  /// Pastes every entry in the clipboard stack into the current directory,
+  /// oldest first, removing each entry as it completes.
+  Future<void> pasteAll(BuildContext context) async {
+    if (_clipboardStack.isEmpty) return;
+    final entries = List<ClipboardEntry>.from(_clipboardStack);
+    for (final entry in entries) {
+      if (!_clipboardStack.contains(entry)) continue;
+      _activateEntry(entry);
+      await pasteFile(context, clearAfterPaste: false);
+      removeClipboardEntry(entry);
+    }
+  }
+
   Future<void> _pasteFromRemoteToLocal(BuildContext context, bool clearAfterPaste) async {
     final conn = _remoteClipboardConnection;
     if (conn == null) {
@@ -2788,66 +2897,8 @@ class FileManagerProvider extends ChangeNotifier {
 
     if (mimeType.startsWith('image/')) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => ImageViewerScreen(imagePath: path)));
-    } else if (mimeType.startsWith('video/')) {
-      final folderVideoFiles = activeTab.currentFiles
-          .where((f) => !f.isDirectory && (lookupMimeType(f.path)?.startsWith('video/') == true || FileUtils.isVideo(f.path)))
-          .map((f) => f.path)
-          .toList();
-      int initialIndex = folderVideoFiles.indexOf(path);
-      if (initialIndex == -1) initialIndex = 0;
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => VideoPlayerScreen(
-            videoPath: path,
-            playlist: folderVideoFiles.isNotEmpty ? folderVideoFiles : [path],
-            initialIndex: initialIndex,
-          ),
-        ),
-      );
-    } else if (mimeType.startsWith('audio/')) {
-      final folderAudioFiles = activeTab.currentFiles
-          .where((f) => !f.isDirectory && (lookupMimeType(f.path)?.startsWith('audio/') == true))
-          .toList();
-      
-      List<SongModel>? allSongs;
-      int initialIndex = 0;
-
-      if (folderAudioFiles.isNotEmpty && folderAudioFiles.any((f) => f.path == path)) {
-        allSongs = [];
-        for (int i = 0; i < folderAudioFiles.length; i++) {
-          final file = folderAudioFiles[i];
-          final songMap = {
-            '_id': i,
-            '_data': file.path,
-            'title': p.basenameWithoutExtension(file.path),
-            'artist': 'Unknown Artist',
-            'album': 'Local Folder',
-            'duration': 0,
-            'size': file.size,
-            'display_name': p.basename(file.path),
-            'display_name_wo_ext': p.basenameWithoutExtension(file.path),
-            'is_music': true,
-          };
-          allSongs.add(SongModel(songMap));
-          if (file.path == path) {
-            initialIndex = i;
-          }
-        }
-      }
-
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => AudioPlayerScreen(
-            audioPath: path,
-            title: p.basename(path),
-            allSongs: allSongs,
-            initialIndex: initialIndex,
-          ),
-        ),
-      );
+    } else if (mimeType.startsWith('video/') || mimeType.startsWith('audio/')) {
+      await OpenFilex.open(path);
     } else if (FileUtils.isTextOrCode(path)) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => TextEditorScreen(filePath: path)));
     } else if (const ['.db', '.sqlite', '.sqlite3', '.db3'].contains(ext)) {

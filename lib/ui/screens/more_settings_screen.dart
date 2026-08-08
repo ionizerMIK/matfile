@@ -122,8 +122,8 @@ class _MoreSettingsScreenState extends State<MoreSettingsScreen> {
     final highlightFolderVis = _shouldShow('Highlight Exited Folder', 'Briefly flash and scroll to the folder you just exited when going back');
     final mediaPreviewsVis = _shouldShow('Show Media Previews', 'Display actual image and video thumbnails instead of generic file icons');
     final adaptiveNamesVis = _shouldShow('Adaptive Multi-line Filenames', 'Allow filenames to wrap 3 lines instead of truncating');
-    final hideActionButtonsVis = _shouldShow('Hide 3-Dot Action Buttons', 'Hide the three-dot option menu button next to folders and files');
-    final trailingInfoVis = fileManager.hideActionMenuButtons && _shouldShow('3-Dot Disabled Trailing Info', 'Choose what to show on the right side of files and folders when 3-dot is hidden');
+    final hideActionButtonsVis = false;
+    final trailingInfoVis = _shouldShow('Trailing Info', 'Choose what to show on the right side of files and folders');
     final dragDropVis = _shouldShow('Enable Drag & Drop', 'Long press and drag folders or files to move them into other folders');
     final confirmDragVis = fileManager.enableDragDrop && _shouldShow('Confirm Drag & Drop Actions', 'Show options popup (Copy, Move, Archive) when dropping files');
     final multipleTabsVis = _shouldShow('Enable Multiple Tabs', 'Allow opening multiple folders in separate tabs for quick navigation');
@@ -182,12 +182,11 @@ class _MoreSettingsScreenState extends State<MoreSettingsScreen> {
     final recycleBinList = [recycleBinVis, autoDeleteDurationVis];
 
     final accentColorVis = _shouldShow('Accent Color / Dynamic Theme', _getAccentColorLabel(fileManager.accentColorOption));
-    final folderIconVis = _shouldShow('Folder Icon Style', _getFolderIconLabel(fileManager.folderIconOption));
     final menuIconStyleVis = _shouldShow('App Drawer Button Style', _getMenuIconStyleLabel(fileManager.menuIconStyle));
     final amoledVis = _shouldShow('AMOLED Black Mode', 'Use pitch black background in Dark Mode for AMOLED screens');
     final appIconVis = _shouldShow('App Icon', _getAppIconLabel(fileManager.activeAppIcon));
     final typographyVis = _shouldShow('App Typography / Font Family', _getFontFamilyLabel(fileManager.fontFamilyOption));
-    final appearanceList = [accentColorVis, folderIconVis, menuIconStyleVis, amoledVis, appIconVis, typographyVis];
+    final appearanceList = [accentColorVis, menuIconStyleVis, amoledVis, appIconVis, typographyVis];
 
     final customizeShortcutsVis = _shouldShow('Customize Shortcuts', 'Reorder and toggle visibility of quick category items');
     final showRecentVis = _shouldShow('Show Recent Files', 'Display the list of recently accessed files on the Home screen');
@@ -564,13 +563,7 @@ class _MoreSettingsScreenState extends State<MoreSettingsScreen> {
                         subtitle: _getAccentColorLabel(fileManager.accentColorOption),
                         onTap: () => _showThemePickerDialog(context, fileManager, theme),
                       ),
-                    if (folderIconVis)
-                      SettingsTile(
-                        icon: FileUtils.getFolderIcon(fileManager.folderIconOption),
-                        title: 'Folder Icon Style',
-                        subtitle: _getFolderIconLabel(fileManager.folderIconOption),
-                        onTap: () => _showFolderIconPickerDialog(context, fileManager, theme),
-                      ),
+
                     if (menuIconStyleVis)
                       SettingsTile(
                         icon: Broken.category,
@@ -828,25 +821,10 @@ class _MoreSettingsScreenState extends State<MoreSettingsScreen> {
                         ),
                         onTap: () => fileManager.toggleAdaptiveMultiLineNames(),
                       ),
-                    if (hideActionButtonsVis)
-                      SettingsTile(
-                        icon: Icons.more_vert_rounded,
-                        title: 'Hide 3-Dot Action Buttons',
-                        subtitle: 'Hide the three-dot option menu button next to folders and files',
-                        trailing: Transform.scale(
-                          scale: 0.85,
-                          child: Switch(
-                            value: fileManager.hideActionMenuButtons,
-                            activeColor: theme.colorScheme.primary,
-                            onChanged: (_) => fileManager.toggleHideActionMenuButtons(),
-                          ),
-                        ),
-                        onTap: () => fileManager.toggleHideActionMenuButtons(),
-                      ),
                     if (trailingInfoVis)
                       SettingsTile(
                         icon: Icons.info_outline_rounded,
-                        title: '3-Dot Disabled Trailing Info',
+                        title: 'Trailing Info',
                         subtitle: _getTrailingInfoTypeLabel(fileManager.trailingInfoType),
                         onTap: () => _showTrailingInfoTypePickerDialog(context, fileManager, theme),
                       ),
@@ -1282,12 +1260,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
               subtitle: _getAccentColorLabel(fileManager.accentColorOption),
               onTap: () => _showThemePickerDialog(context, fileManager, theme),
             ),
-            SettingsTile(
-              icon: FileUtils.getFolderIcon(fileManager.folderIconOption),
-              title: 'Folder Icon Style',
-              subtitle: _getFolderIconLabel(fileManager.folderIconOption),
-              onTap: () => _showFolderIconPickerDialog(context, fileManager, theme),
-            ),
+
             SettingsTile(
               icon: Broken.category,
               title: 'App Drawer Button Style',
@@ -1404,6 +1377,35 @@ class ExplorerSettingsScreen extends StatelessWidget {
               ),
               onTap: () => fileManager.toggleHiddenFiles(),
             ),
+            SettingsTile(
+              icon: Icons.swipe_rounded,
+              title: 'Enable Swipe Actions',
+              subtitle: 'Swipe left/right on files and folders to reveal action menus',
+              trailing: Transform.scale(
+                scale: 0.85,
+                child: Switch(
+                  value: fileManager.enableSwipeActions,
+                  activeColor: theme.colorScheme.primary,
+                  onChanged: (_) => fileManager.toggleEnableSwipeActions(),
+                ),
+              ),
+              onTap: () => fileManager.toggleEnableSwipeActions(),
+            ),
+            if (fileManager.enableSwipeActions)
+              SettingsTile(
+                icon: Icons.swipe_left_rounded,
+                title: 'Swipe to Execute',
+                subtitle: 'Execute copy (swipe right) or delete (swipe left) automatically on full swipe',
+                trailing: Transform.scale(
+                  scale: 0.85,
+                  child: Switch(
+                    value: fileManager.enableSwipeToExecute,
+                    activeColor: theme.colorScheme.primary,
+                    onChanged: (_) => fileManager.toggleEnableSwipeToExecute(),
+                  ),
+                ),
+                onTap: () => fileManager.toggleEnableSwipeToExecute(),
+              ),
             SettingsTile(
               icon: Broken.colorfilter,
               title: 'Highlight Exited Folder',
@@ -1591,26 +1593,11 @@ class LayoutSettingsScreen extends StatelessWidget {
               onTap: () => fileManager.toggleAdaptiveMultiLineNames(),
             ),
             SettingsTile(
-              icon: Icons.more_vert_rounded,
-              title: 'Hide 3-Dot Action Buttons',
-              subtitle: 'Hide the three-dot option menu button next to folders and files',
-              trailing: Transform.scale(
-                scale: 0.85,
-                child: Switch(
-                  value: fileManager.hideActionMenuButtons,
-                  activeColor: theme.colorScheme.primary,
-                  onChanged: (_) => fileManager.toggleHideActionMenuButtons(),
-                ),
-              ),
-              onTap: () => fileManager.toggleHideActionMenuButtons(),
+              icon: Icons.info_outline_rounded,
+              title: 'Trailing Info',
+              subtitle: _getTrailingInfoTypeLabel(fileManager.trailingInfoType),
+              onTap: () => _showTrailingInfoTypePickerDialog(context, fileManager, theme),
             ),
-            if (fileManager.hideActionMenuButtons)
-              SettingsTile(
-                icon: Icons.info_outline_rounded,
-                title: '3-Dot Disabled Trailing Info',
-                subtitle: _getTrailingInfoTypeLabel(fileManager.trailingInfoType),
-                onTap: () => _showTrailingInfoTypePickerDialog(context, fileManager, theme),
-              ),
           ],
         ),
       ),
@@ -1842,18 +1829,6 @@ String _getAccentColorLabel(String option) {
   }
 }
 
-String _getFolderIconLabel(String option) {
-  switch (option) {
-    case 'solid': return 'Classic Solid (Material)';
-    case 'rounded': return 'Modern Rounded (Material)';
-    case 'special': return 'Starred Special (Material)';
-    case 'snippet': return 'Snippet Document (Material)';
-    case 'outlined': return 'Minimal Outlined (Material)';
-    case 'broken':
-    default:
-      return 'NFile Broken Outline (Default)';
-  }
-}
 
 String _getMenuIconStyleLabel(String option) {
   switch (option) {
@@ -1878,14 +1853,13 @@ String _getAppIconLabel(String option) {
 
 String _getFontFamilyLabel(String option) {
   switch (option) {
-    case 'nothing': return 'Dot-Matrix & Sans';
     case 'outfit': return 'Outfit Modern Sans';
     case 'jetbrains': return 'JetBrains Tech Mono';
     case 'montserrat': return 'Montserrat Urban Sans';
     case 'custom': return 'Custom Imported Font';
     case 'default':
     default:
-      return 'Signature Default (Lexend Deca)';
+      return 'Signature Default (Google Sans Flex)';
   }
 }
 
@@ -1944,7 +1918,7 @@ void _showTrailingInfoTypePickerDialog(BuildContext context, FileManagerProvider
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8.0),
                     child: Text(
-                      'Choose what is displayed on the right side of files and folders when the 3-dot action buttons are hidden.',
+                      'Choose what is displayed on the right side of files and folders.',
                       style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6), fontSize: 13),
                     ),
                   ),
@@ -2157,84 +2131,7 @@ void _showThemePickerDialog(BuildContext context, FileManagerProvider fileManage
   );
 }
 
-void _showFolderIconPickerDialog(BuildContext context, FileManagerProvider fileManager, ThemeData theme) {
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: theme.scaffoldBackgroundColor,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-    builder: (ctx) {
-      final current = fileManager.folderIconOption;
-      final options = [
-        {'key': 'broken', 'name': 'NFile Broken Outline (Default)', 'icon': Broken.folder},
-        {'key': 'rounded', 'name': 'Modern Rounded (Material)', 'icon': Icons.folder_rounded},
-        {'key': 'solid', 'name': 'Classic Solid (Material)', 'icon': Icons.folder},
-        {'key': 'special', 'name': 'Starred Special (Material)', 'icon': Icons.folder_special_rounded},
-        {'key': 'snippet', 'name': 'Snippet Document (Material)', 'icon': Icons.snippet_folder_rounded},
-        {'key': 'outlined', 'name': 'Minimal Outlined (Material)', 'icon': Icons.folder_outlined},
-      ];
 
-      return SafeArea(
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(ctx).viewInsets.bottom,
-          ),
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(width: 40, height: 4, decoration: BoxDecoration(color: Colors.grey.withOpacity(0.3), borderRadius: BorderRadius.circular(2))),
-                  ),
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                    child: Text('Choose Folder Icon Style', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-                  ),
-                  const SizedBox(height: 16),
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: options.length,
-                    itemBuilder: (_, i) {
-                      final opt = options[i];
-                      final key = opt['key'] as String;
-                      final name = opt['name'] as String;
-                      final icon = opt['icon'] as IconData;
-                      final isSelected = current == key;
-
-                      return ListTile(
-                        leading: Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: isSelected ? theme.colorScheme.primary : theme.colorScheme.primary.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Icon(icon, color: isSelected ? theme.colorScheme.onPrimary : theme.colorScheme.primary, size: 20),
-                        ),
-                        title: Text(name, style: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-                        trailing: isSelected ? Icon(Icons.radio_button_checked, color: theme.colorScheme.primary) : const Icon(Icons.radio_button_unchecked, color: Colors.grey),
-                        onTap: () {
-                          fileManager.setFolderIconOption(key);
-                          Navigator.pop(ctx);
-                        },
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
-}
 
 void _showMenuIconStylePickerDialog(BuildContext context, FileManagerProvider fileManager, ThemeData theme) {
   showModalBottomSheet(
@@ -2360,15 +2257,6 @@ void _showAppIconPickerDialog(BuildContext context, FileManagerProvider fileMana
                             theme,
                             id: 'default',
                             title: 'Logo',
-                            imagePath: 'assets/ic_launcher.webp',
-                          ),
-                          _buildIconOptionCard(
-                            context,
-                            fileManager,
-                            theme,
-                            id: 'logo1',
-                            title: 'Logo 1',
-                            imagePath: 'assets/logo/n1.png',
                           ),
                           _buildIconOptionCard(
                             context,
@@ -2376,7 +2264,6 @@ void _showAppIconPickerDialog(BuildContext context, FileManagerProvider fileMana
                             theme,
                             id: 'logo2',
                             title: 'Logo 2',
-                            imagePath: 'assets/logo/n2.png',
                           ),
                           _buildIconOptionCard(
                             context,
@@ -2384,15 +2271,6 @@ void _showAppIconPickerDialog(BuildContext context, FileManagerProvider fileMana
                             theme,
                             id: 'logo3',
                             title: 'Logo 3',
-                            imagePath: 'assets/logo/n3.png',
-                          ),
-                          _buildIconOptionCard(
-                            context,
-                            fileManager,
-                            theme,
-                            id: 'logo4',
-                            title: 'Logo 4',
-                            imagePath: 'assets/logo/n4.png',
                           ),
                         ],
                       ),
@@ -2420,7 +2298,6 @@ Widget _buildIconOptionCard(
   ThemeData theme, {
   required String id,
   required String title,
-  required String imagePath,
 }) {
   final isSelected = fileManager.activeAppIcon == id;
 
@@ -2451,18 +2328,26 @@ Widget _buildIconOptionCard(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.asset(
-                imagePath,
-                width: 56,
-                height: 56,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  width: 56,
-                  height: 56,
-                  color: Colors.grey.withOpacity(0.2),
-                  child: const Icon(Icons.broken_image, size: 24),
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: id == 'default'
+                    ? const Color(0xFFFFFFFF)
+                    : id == 'logo2'
+                        ? const Color(0xFF1E252B)
+                        : const Color(0xFF369FE7),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: id == 'default' ? Colors.grey.withOpacity(0.2) : Colors.transparent,
+                  width: 1,
+                ),
+              ),
+              child: Center(
+                child: Icon(
+                  Broken.folder,
+                  color: id == 'logo3' ? Colors.white : const Color(0xFF369FE7),
+                  size: 28,
                 ),
               ),
             ),
@@ -2493,8 +2378,7 @@ void _showFontFamilyPickerDialog(BuildContext context, FileManagerProvider fileM
       final current = fileManager.fontFamilyOption;
       final hasCustomFont = fileManager.customFontPath != null;
       final options = [
-        {'key': 'default', 'name': 'Signature Default (Lexend Deca)', 'desc': 'Original NFile clean geometric look'},
-        {'key': 'nothing', 'name': 'Nothing Dot-Matrix & Sans', 'desc': 'High-tech retro dot matrix headings + clean body'},
+        {'key': 'default', 'name': 'Signature Default (Google Sans Flex)', 'desc': 'Original NFile clean geometric look'},
         {'key': 'outfit', 'name': 'Outfit Modern Sans', 'desc': 'Super sleek, minimal, and premium geometric aesthetic'},
         {'key': 'jetbrains', 'name': 'JetBrains Tech Mono', 'desc': 'Clean and futuristic developer monospaced look'},
         {'key': 'montserrat', 'name': 'Montserrat Urban Sans', 'desc': 'Bold, modern, and striking typographic scale'},
@@ -2521,12 +2405,12 @@ void _showFontFamilyPickerDialog(BuildContext context, FileManagerProvider fileM
                   const SizedBox(height: 16),
                   Text(
                     'App Typography',
-                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, fontFamily: 'LexendDeca'),
+                    style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Select a beautiful typeface to customize NFile\'s overall visual theme',
-                    style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6), fontSize: 13, fontFamily: 'LexendDeca'),
+                    style: TextStyle(color: theme.colorScheme.onSurface.withOpacity(0.6), fontSize: 13),
                   ),
                   const SizedBox(height: 16),
                   ...options.map((opt) {
@@ -2539,7 +2423,6 @@ void _showFontFamilyPickerDialog(BuildContext context, FileManagerProvider fileM
                         style: TextStyle(
                           fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                           color: isSelected ? theme.colorScheme.primary : theme.colorScheme.onSurface,
-                          fontFamily: 'LexendDeca',
                         ),
                       ),
                       subtitle: Text(
@@ -2547,7 +2430,6 @@ void _showFontFamilyPickerDialog(BuildContext context, FileManagerProvider fileM
                         style: TextStyle(
                           fontSize: 12,
                           color: theme.colorScheme.onSurface.withOpacity(0.5),
-                          fontFamily: 'LexendDeca',
                         ),
                       ),
                       trailing: isSelected
@@ -2566,7 +2448,7 @@ void _showFontFamilyPickerDialog(BuildContext context, FileManagerProvider fileM
                     icon: const Icon(Broken.document_upload, size: 20),
                     label: Text(
                       hasCustomFont ? 'Replace Custom Font File' : 'Import Custom Font File (.ttf/.otf)',
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: 'LexendDeca'),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
                     ),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size.fromHeight(46),
@@ -2623,7 +2505,7 @@ void _showFontFamilyPickerDialog(BuildContext context, FileManagerProvider fileM
                     const SizedBox(height: 8),
                     TextButton.icon(
                       icon: const Icon(Broken.trash, size: 18, color: Colors.redAccent),
-                      label: const Text('Remove Custom Font', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontFamily: 'LexendDeca')),
+                      label: const Text('Remove Custom Font', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
                       onPressed: () async {
                         Navigator.pop(ctx);
                         await fileManager.setCustomFontPath(null);

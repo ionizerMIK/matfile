@@ -161,19 +161,10 @@ class FileUtils {
   }
 
   static IconData getFolderIcon(String option, {bool useMaterial = false}) {
-    if (useMaterial && option == 'broken') {
+    if (useMaterial) {
       return Icons.folder;
     }
-    switch (option) {
-      case 'solid': return Icons.folder;
-      case 'rounded': return Icons.folder_rounded;
-      case 'special': return Icons.folder_special_rounded;
-      case 'snippet': return Icons.snippet_folder_rounded;
-      case 'outlined': return Icons.folder_outlined;
-      case 'broken':
-      default:
-        return Broken.folder;
-    }
+    return Broken.folder;
   }
 
   static IconData getAdaptiveIcon(IconData icon, bool useMaterial) {

@@ -11,7 +11,6 @@ import '../../services/pin_service.dart';
 import '../../services/app_manager_service.dart';
 import '../../providers/media_provider.dart';
 import '../../providers/file_manager_provider.dart';
-import 'package:on_audio_query/on_audio_query.dart';
 
 class FileGridItem extends StatelessWidget {
   final FileItemModel file;
@@ -156,32 +155,6 @@ class FileGridItem extends StatelessWidget {
                   child: const Icon(Icons.push_pin_rounded, size: 12, color: Colors.white),
                 ),
               ),
-            if (!isSelected && !context.select<FileManagerProvider, bool>((p) => p.hideActionMenuButtons))
-              Positioned(
-                top: 4,
-                right: 4,
-                child: PopupMenuButton<String>(
-                  icon: const NfileIcon(Broken.more, size: 20),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  position: PopupMenuPosition.under,
-                  elevation: 8,
-                  onSelected: onAction,
-                  itemBuilder: (context) {
-                    return [
-                      if (isArchive)
-                        const PopupMenuItem(value: 'extract', child: Row(children: [NfileIcon(Broken.archive, size: 20), SizedBox(width: 12), Text('Extract', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'archive', child: Row(children: [NfileIcon(Broken.box_add, size: 20), SizedBox(width: 12), Text('Archive', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'copy', child: Row(children: [NfileIcon(Broken.document_copy, size: 20), SizedBox(width: 12), Text('Copy', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'cut', child: Row(children: [NfileIcon(Broken.scissor, size: 20), SizedBox(width: 12), Text('Cut', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'rename', child: Row(children: [NfileIcon(Broken.edit, size: 20), SizedBox(width: 12), Text('Rename', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Row(children: [NfileIcon(Broken.trash, size: 20, color: Colors.redAccent), SizedBox(width: 12), Text('Delete', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w500))]),
-                      ),
-                    ];
-                  },
-                ),
-              ),
           ],
         ),
       ),
@@ -234,7 +207,6 @@ class _MediaThumbnail extends StatefulWidget {
 class _MediaThumbnailState extends State<_MediaThumbnail> {
   static final Map<String, Uint8List?> _apkIconCache = {};
   Uint8List? _videoThumb;
-  Uint8List? _audioThumb;
   Uint8List? _apkIcon;
 
   @override
@@ -243,8 +215,6 @@ class _MediaThumbnailState extends State<_MediaThumbnail> {
     final lowerPath = widget.file.path.toLowerCase();
     if (FileUtils.isVideo(widget.file.path)) {
       _loadVideoThumb();
-    } else if (FileUtils.isAudio(widget.file.path)) {
-      _loadAudioThumb();
     } else if (lowerPath.endsWith('.apk') || lowerPath.endsWith('.xapk') || lowerPath.endsWith('.apks') || lowerPath.endsWith('.apkm')) {
       _loadApkIcon();
     }
@@ -256,14 +226,11 @@ class _MediaThumbnailState extends State<_MediaThumbnail> {
     if (widget.file.path != oldWidget.file.path) {
       setState(() {
         _videoThumb = null;
-        _audioThumb = null;
         _apkIcon = null;
       });
       final lowerPath = widget.file.path.toLowerCase();
       if (FileUtils.isVideo(widget.file.path)) {
         _loadVideoThumb();
-      } else if (FileUtils.isAudio(widget.file.path)) {
-        _loadAudioThumb();
       } else if (lowerPath.endsWith('.apk') || lowerPath.endsWith('.xapk') || lowerPath.endsWith('.apks') || lowerPath.endsWith('.apkm')) {
         _loadApkIcon();
       }
@@ -292,26 +259,6 @@ class _MediaThumbnailState extends State<_MediaThumbnail> {
     } catch (_) {}
   }
 
-  Future<void> _loadAudioThumb() async {
-    if (!mounted) return;
-    try {
-      final mediaProvider = context.read<MediaProvider>();
-      final match = mediaProvider.audios.where((s) => s.data == widget.file.path).firstOrNull;
-      if (match != null) {
-        final artwork = await OnAudioQuery().queryArtwork(
-          match.id,
-          ArtworkType.AUDIO,
-          size: 200,
-          quality: 60,
-        );
-        if (mounted && artwork != null && artwork.isNotEmpty) {
-          setState(() {
-            _audioThumb = artwork;
-          });
-        }
-      }
-    } catch (_) {}
-  }
 
   Future<void> _loadVideoThumb() async {
     if (!mounted) return;
@@ -428,27 +375,6 @@ class _MediaThumbnailState extends State<_MediaThumbnail> {
       );
     }
 
-    if (isAud && _audioThumb != null) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.memory(
-            _audioThumb!,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: (context, error, stackTrace) => Icon(FileUtils.getAdaptiveIcon(Broken.music, useMaterialIcons), color: widget.iconColor, size: 28 * widget.iconScale),
-          ),
-          Center(
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: Colors.black.withOpacity(0.6), shape: BoxShape.circle),
-              child: Icon(FileUtils.getAdaptiveIcon(Broken.music, useMaterialIcons), color: Colors.white, size: 16 * widget.iconScale),
-            ),
-          ),
-        ],
-      );
-    }
 
     return Icon(
       FileUtils.getIconForFile(widget.file.path, useMaterial: useMaterialIcons),

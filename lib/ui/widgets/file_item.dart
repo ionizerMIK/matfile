@@ -11,9 +11,9 @@ import '../../services/pin_service.dart';
 import '../../services/app_manager_service.dart';
 import '../../providers/media_provider.dart';
 import '../../providers/file_manager_provider.dart';
-import 'package:on_audio_query/on_audio_query.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 
-class FileItem extends StatelessWidget {
+class FileItem extends StatefulWidget {
   final FileItemModel file;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
@@ -38,53 +38,139 @@ class FileItem extends StatelessWidget {
   });
 
   @override
+  State<FileItem> createState() => _FileItemState();
+}
+
+class _FileItemState extends State<FileItem> with SingleTickerProviderStateMixin {
+  late final SlidableController _slidableController;
+  final ValueNotifier<int> _selectedActionIndex = ValueNotifier<int>(-1);
+
+  @override
+  void initState() {
+    super.initState();
+    _slidableController = SlidableController(this);
+    _slidableController.animation.addListener(_onSlidableAnimationChanged);
+  }
+
+  @override
+  void dispose() {
+    _slidableController.animation.removeListener(_onSlidableAnimationChanged);
+    _slidableController.dispose();
+    _selectedActionIndex.dispose();
+    super.dispose();
+  }
+
+  void _onSlidableAnimationChanged() {
+    final ratio = _slidableController.animation.value.abs();
+    final type = _slidableController.actionPaneType.value;
+    if (type == ActionPaneType.none || ratio < 0.15) {
+      if (_selectedActionIndex.value != -1) {
+        _selectedActionIndex.value = -1;
+      }
+    } else {
+      int index = -1;
+      if (type == ActionPaneType.start) {
+        if (ratio >= 0.15 && ratio < 0.28) {
+          index = 0;
+        } else if (ratio >= 0.28 && ratio < 0.41) {
+          index = 1;
+        } else if (ratio >= 0.41) {
+          index = 2;
+        }
+      } else if (type == ActionPaneType.end) {
+        if (ratio >= 0.15 && ratio < 0.28) {
+          index = 2;
+        } else if (ratio >= 0.28 && ratio < 0.41) {
+          index = 1;
+        } else if (ratio >= 0.41) {
+          index = 0;
+        }
+      }
+      if (_selectedActionIndex.value != index) {
+        _selectedActionIndex.value = index;
+      }
+    }
+  }
+
+  void _handlePointerUpOrCancel() {
+    final enableSwipeToExecute = context.read<FileManagerProvider>().enableSwipeToExecute;
+    if (!enableSwipeToExecute) return;
+
+    final selectedIndex = _selectedActionIndex.value;
+    final type = _slidableController.actionPaneType.value;
+
+    if (selectedIndex != -1 && type != ActionPaneType.none) {
+      String action = '';
+      if (type == ActionPaneType.start) {
+        if (selectedIndex == 0) action = 'copy';
+        else if (selectedIndex == 1) action = 'cut';
+        else if (selectedIndex == 2) action = 'share';
+      } else if (type == ActionPaneType.end) {
+        if (selectedIndex == 0) action = 'rename';
+        else if (selectedIndex == 1) {
+          final isArchive = FileUtils.isArchive(widget.file.path);
+          action = isArchive ? 'extract' : 'archive';
+        }
+        else if (selectedIndex == 2) action = 'delete';
+      }
+
+      if (action.isNotEmpty) {
+        widget.onAction(action);
+      }
+
+      _slidableController.close();
+      _selectedActionIndex.value = -1;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final iconColor = FileUtils.getColorForFile(file.path, context);
-    final isArchive = FileUtils.isArchive(file.path);
+    final iconColor = FileUtils.getColorForFile(widget.file.path, context);
+    final isArchive = FileUtils.isArchive(widget.file.path);
     final isHighlighted = context.select<FileManagerProvider, bool>(
-      (p) => p.forceHighlightedPaths.contains(file.path) || (p.enableFolderHighlight && p.highlightedPaths.contains(file.path)),
+      (p) => p.forceHighlightedPaths.contains(widget.file.path) || (p.enableFolderHighlight && p.highlightedPaths.contains(widget.file.path)),
     );
 
     final cardMargin = EdgeInsets.symmetric(
-      horizontal: (16 * itemPaddingMultiplier).clamp(4.0, 32.0),
-      vertical: (4 * itemPaddingMultiplier).clamp(1.0, 16.0),
+      horizontal: (16 * widget.itemPaddingMultiplier).clamp(4.0, 32.0),
+      vertical: (4 * widget.itemPaddingMultiplier).clamp(1.0, 16.0),
     );
 
     final child = Card(
       margin: cardMargin,
-      color: isSelected ? theme.colorScheme.primaryContainer.withOpacity(0.4) : theme.colorScheme.surface,
+      color: widget.isSelected ? theme.colorScheme.primaryContainer.withOpacity(0.4) : theme.colorScheme.surface,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: isSelected ? theme.colorScheme.primary : theme.dividerColor.withOpacity(0.1),
-          width: isSelected ? 1.5 : 1.0,
+          color: widget.isSelected ? theme.colorScheme.primary : theme.dividerColor.withOpacity(0.1),
+          width: widget.isSelected ? 1.5 : 1.0,
         ),
       ),
       child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
+        onTap: widget.onTap,
+        onLongPress: widget.onLongPress,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: EdgeInsets.all((12.0 * itemPaddingMultiplier).clamp(4.0, 24.0)),
+          padding: EdgeInsets.all((12.0 * widget.itemPaddingMultiplier).clamp(4.0, 24.0)),
           child: Row(
             children: [
               GestureDetector(
-                onTap: onIconTap ?? onLongPress,
+                onTap: widget.onIconTap ?? widget.onLongPress,
                 child: Container(
-                  width: 48 * iconScale,
-                  height: 48 * iconScale,
+                  width: 48 * widget.iconScale,
+                  height: 48 * widget.iconScale,
                   decoration: BoxDecoration(
-                    color: isSelected ? theme.colorScheme.primary : iconColor.withOpacity(0.1),
+                    color: widget.isSelected ? theme.colorScheme.primary : iconColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: MediaThumbnail(
-                      file: file,
-                      iconScale: iconScale,
-                      isSelected: isSelected,
+                      file: widget.file,
+                      iconScale: widget.iconScale,
+                      isSelected: widget.isSelected,
                       iconColor: iconColor,
                     ),
                   ),
@@ -97,20 +183,20 @@ class FileItem extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        if (PinService.isPinned(file.path)) ...[
+                        if (PinService.isPinned(widget.file.path)) ...[
                           Icon(
                             Icons.push_pin_rounded,
-                            size: 14 * (1 + (iconScale - 1) * 0.3),
+                            size: 14 * (1 + (widget.iconScale - 1) * 0.3),
                             color: Colors.orange,
                           ),
                           const SizedBox(width: 6),
                         ],
                         Expanded(
                           child: Text(
-                            file.name,
+                            widget.file.name,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w600,
-                              fontSize: 15 * (1 + (iconScale - 1) * 0.3),
+                              fontSize: 15 * (1 + (widget.iconScale - 1) * 0.3),
                             ),
                             maxLines: context.select<FileManagerProvider, bool>((p) => p.adaptiveMultiLineNames) ? 3 : 1,
                             overflow: TextOverflow.ellipsis,
@@ -125,7 +211,7 @@ class FileItem extends StatelessWidget {
                           children: [
                             if (!provider.hideTimeAndDate) ...[
                               Text(
-                                FileUtils.formatDate(file.modified, use24Hour: provider.use24HourFormat),
+                                FileUtils.formatDate(widget.file.modified, use24Hour: provider.use24HourFormat),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
                                 ),
@@ -133,7 +219,7 @@ class FileItem extends StatelessWidget {
                               const SizedBox(width: 12),
                             ],
                             Text(
-                              FileUtils.formatBytes(file.size, 2),
+                              FileUtils.formatBytes(widget.file.size, 2),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
                               ),
@@ -145,51 +231,23 @@ class FileItem extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!context.select<FileManagerProvider, bool>((p) => p.hideActionMenuButtons))
-                PopupMenuButton<String>(
-                  icon: const NfileIcon(Broken.more, size: 22),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  position: PopupMenuPosition.under,
-                  elevation: 8,
-                  onSelected: onAction,
-                  itemBuilder: (context) {
-                    return [
-                      if (showShowInLocationOption)
-                        const PopupMenuItem(
-                          value: 'show_in_location',
-                          child: Row(children: [NfileIcon(Broken.folder_open, size: 20), SizedBox(width: 12), Text('Show in location', style: TextStyle(fontWeight: FontWeight.w500))]),
-                        ),
-                      if (showShowInLocationOption)
-                        const PopupMenuItem(
-                          value: 'share',
-                          child: Row(children: [Icon(Icons.share_outlined, size: 20), SizedBox(width: 12), Text('Share', style: TextStyle(fontWeight: FontWeight.w500))]),
-                        ),
-                      if (isArchive)
-                        const PopupMenuItem(value: 'extract', child: Row(children: [NfileIcon(Broken.archive, size: 20), SizedBox(width: 12), Text('Extract', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'archive', child: Row(children: [NfileIcon(Broken.box_add, size: 20), SizedBox(width: 12), Text('Archive', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'copy', child: Row(children: [NfileIcon(Broken.document_copy, size: 20), SizedBox(width: 12), Text('Copy', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'cut', child: Row(children: [NfileIcon(Broken.scissor, size: 20), SizedBox(width: 12), Text('Cut', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'rename', child: Row(children: [NfileIcon(Broken.edit, size: 20), SizedBox(width: 12), Text('Rename', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Row(children: [NfileIcon(Broken.trash, size: 20, color: Colors.redAccent), SizedBox(width: 12), Text('Delete', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w500))]),
-                      ),
-                    ];
-                  },
-                )
-              else
-                _TrailingInfoWidget(
-                  isFolder: false,
-                  item: file,
-                  iconScale: iconScale,
-                ),
+              _TrailingInfoWidget(
+                isFolder: false,
+                item: widget.file,
+                iconScale: widget.iconScale,
+              ),
             ],
           ),
         ),
       ),
     );
 
-    return Stack(
+    final enableSwipeActions = context.select<FileManagerProvider, bool>((p) => p.enableSwipeActions);
+    final enableSwipeToExecute = context.select<FileManagerProvider, bool>((p) => p.enableSwipeToExecute);
+    final isSelectionMode = context.select<FileManagerProvider, bool>((p) => p.isSelectionMode);
+    final enableSwipe = enableSwipeActions && !isSelectionMode;
+
+    final innerWidget = Stack(
       children: [
         child,
         Positioned.fill(
@@ -212,6 +270,172 @@ class FileItem extends StatelessWidget {
           ),
         ),
       ],
+    );
+
+    if (!enableSwipe) return innerWidget;
+
+    final verticalPadding = cardMargin.vertical / 2;
+
+    return Listener(
+      onPointerUp: (_) => _handlePointerUpOrCancel(),
+      onPointerCancel: (_) => _handlePointerUpOrCancel(),
+      child: Slidable(
+        key: ValueKey(widget.file.path),
+        controller: _slidableController,
+        startActionPane: ActionPane(
+          motion: const BehindMotion(),
+          extentRatio: 0.55,
+          children: [
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: verticalPadding, bottom: verticalPadding),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _selectedActionIndex,
+                  builder: (context, selectedIndex, _) {
+                    final isSelected = selectedIndex == 0;
+                    final isAnySelected = selectedIndex != -1;
+                    return ThresholdSlidableAction(
+                      onPressed: () => widget.onAction('copy'),
+                      backgroundColor: theme.colorScheme.primary.withOpacity(0.12),
+                      foregroundColor: theme.colorScheme.primary,
+                      icon: Broken.document_copy,
+                      label: 'Copy',
+                      borderRadius: BorderRadius.circular(12),
+                      isSelected: enableSwipeToExecute && isSelected,
+                      isAnySelected: enableSwipeToExecute && isAnySelected,
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: verticalPadding, bottom: verticalPadding),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _selectedActionIndex,
+                  builder: (context, selectedIndex, _) {
+                    final isSelected = selectedIndex == 1;
+                    final isAnySelected = selectedIndex != -1;
+                    return ThresholdSlidableAction(
+                      onPressed: () => widget.onAction('cut'),
+                      backgroundColor: Colors.orange.withOpacity(0.12),
+                      foregroundColor: Colors.orange,
+                      icon: Broken.scissor,
+                      label: 'Cut',
+                      borderRadius: BorderRadius.circular(12),
+                      isSelected: enableSwipeToExecute && isSelected,
+                      isAnySelected: enableSwipeToExecute && isAnySelected,
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: verticalPadding, bottom: verticalPadding),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _selectedActionIndex,
+                  builder: (context, selectedIndex, _) {
+                    final isSelected = selectedIndex == 2;
+                    final isAnySelected = selectedIndex != -1;
+                    return ThresholdSlidableAction(
+                      onPressed: () => widget.onAction('share'),
+                      backgroundColor: Colors.teal.withOpacity(0.12),
+                      foregroundColor: Colors.teal,
+                      icon: Icons.share_rounded,
+                      label: 'Share',
+                      borderRadius: BorderRadius.circular(12),
+                      isSelected: enableSwipeToExecute && isSelected,
+                      isAnySelected: enableSwipeToExecute && isAnySelected,
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        endActionPane: ActionPane(
+          motion: const BehindMotion(),
+          extentRatio: 0.55,
+          children: [
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: verticalPadding, bottom: verticalPadding),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _selectedActionIndex,
+                  builder: (context, selectedIndex, _) {
+                    final isSelected = selectedIndex == 0;
+                    final isAnySelected = selectedIndex != -1;
+                    return ThresholdSlidableAction(
+                      onPressed: () => widget.onAction('rename'),
+                      backgroundColor: Colors.blue.withOpacity(0.12),
+                      foregroundColor: Colors.blue,
+                      icon: Broken.edit,
+                      label: 'Rename',
+                      borderRadius: BorderRadius.circular(12),
+                      isSelected: enableSwipeToExecute && isSelected,
+                      isAnySelected: enableSwipeToExecute && isAnySelected,
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: verticalPadding, bottom: verticalPadding),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _selectedActionIndex,
+                  builder: (context, selectedIndex, _) {
+                    final isSelected = selectedIndex == 1;
+                    final isAnySelected = selectedIndex != -1;
+                    return ThresholdSlidableAction(
+                      onPressed: () => widget.onAction(isArchive ? 'extract' : 'archive'),
+                      backgroundColor: Colors.purple.withOpacity(0.12),
+                      foregroundColor: Colors.purple,
+                      icon: isArchive ? Broken.archive : Broken.box_add,
+                      label: isArchive ? 'Extract' : 'Archive',
+                      borderRadius: BorderRadius.circular(12),
+                      isSelected: enableSwipeToExecute && isSelected,
+                      isAnySelected: enableSwipeToExecute && isAnySelected,
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(top: verticalPadding, bottom: verticalPadding),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _selectedActionIndex,
+                  builder: (context, selectedIndex, _) {
+                    final isSelected = selectedIndex == 2;
+                    final isAnySelected = selectedIndex != -1;
+                    return ThresholdSlidableAction(
+                      onPressed: () => widget.onAction('delete'),
+                      backgroundColor: Colors.redAccent.withOpacity(0.12),
+                      foregroundColor: Colors.redAccent,
+                      icon: Broken.trash,
+                      label: 'Delete',
+                      borderRadius: BorderRadius.circular(12),
+                      isSelected: enableSwipeToExecute && isSelected,
+                      isAnySelected: enableSwipeToExecute && isAnySelected,
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
+        child: innerWidget,
+      ),
     );
   }
 }
@@ -236,7 +460,6 @@ class MediaThumbnail extends StatefulWidget {
 class _MediaThumbnailState extends State<MediaThumbnail> {
   static final Map<String, Uint8List?> _apkIconCache = {};
   Uint8List? _videoThumb;
-  Uint8List? _audioThumb;
   Uint8List? _apkIcon;
 
   @override
@@ -245,8 +468,6 @@ class _MediaThumbnailState extends State<MediaThumbnail> {
     final lowerPath = widget.file.path.toLowerCase();
     if (FileUtils.isVideo(widget.file.path)) {
       _loadVideoThumb();
-    } else if (FileUtils.isAudio(widget.file.path)) {
-      _loadAudioThumb();
     } else if (lowerPath.endsWith('.apk') || lowerPath.endsWith('.xapk') || lowerPath.endsWith('.apks') || lowerPath.endsWith('.apkm')) {
       _loadApkIcon();
     }
@@ -258,14 +479,11 @@ class _MediaThumbnailState extends State<MediaThumbnail> {
     if (widget.file.path != oldWidget.file.path) {
       setState(() {
         _videoThumb = null;
-        _audioThumb = null;
         _apkIcon = null;
       });
       final lowerPath = widget.file.path.toLowerCase();
       if (FileUtils.isVideo(widget.file.path)) {
         _loadVideoThumb();
-      } else if (FileUtils.isAudio(widget.file.path)) {
-        _loadAudioThumb();
       } else if (lowerPath.endsWith('.apk') || lowerPath.endsWith('.xapk') || lowerPath.endsWith('.apks') || lowerPath.endsWith('.apkm')) {
         _loadApkIcon();
       }
@@ -294,26 +512,6 @@ class _MediaThumbnailState extends State<MediaThumbnail> {
     } catch (_) {}
   }
 
-  Future<void> _loadAudioThumb() async {
-    if (!mounted) return;
-    try {
-      final mediaProvider = context.read<MediaProvider>();
-      final match = mediaProvider.audioPathMap[widget.file.path];
-      if (match != null) {
-        final artwork = await OnAudioQuery().queryArtwork(
-          match.id,
-          ArtworkType.AUDIO,
-          size: 200,
-          quality: 60,
-        );
-        if (mounted && artwork != null && artwork.isNotEmpty) {
-          setState(() {
-            _audioThumb = artwork;
-          });
-        }
-      }
-    } catch (_) {}
-  }
 
   Future<void> _loadVideoThumb() async {
     if (!mounted) return;
@@ -415,27 +613,6 @@ class _MediaThumbnailState extends State<MediaThumbnail> {
       );
     }
 
-    if (isAud && _audioThumb != null) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.memory(
-            _audioThumb!,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: (context, error, stackTrace) => Icon(FileUtils.getAdaptiveIcon(Broken.music, useMaterialIcons), color: widget.iconColor, size: 28 * widget.iconScale),
-          ),
-          Center(
-            child: Container(
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(color: Colors.black.withOpacity(0.6), shape: BoxShape.circle),
-              child: Icon(FileUtils.getAdaptiveIcon(Broken.music, useMaterialIcons), color: Colors.white, size: 16 * widget.iconScale),
-            ),
-          ),
-        ],
-      );
-    }
 
     return Icon(
       FileUtils.getIconForFile(widget.file.path, useMaterial: useMaterialIcons),
@@ -460,7 +637,6 @@ class _TrailingInfoWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final provider = context.watch<FileManagerProvider>();
-    if (!provider.hideActionMenuButtons) return const SizedBox.shrink();
 
     final option = provider.trailingInfoType;
     if (option == 'none') return const SizedBox.shrink();
@@ -517,3 +693,101 @@ class _TrailingInfoWidget extends StatelessWidget {
     return const SizedBox.shrink();
   }
 }
+
+class ThresholdSlidableAction extends StatelessWidget {
+  final VoidCallback onPressed;
+  final Color backgroundColor;
+  final Color foregroundColor;
+  final IconData icon;
+  final String label;
+  final BorderRadius borderRadius;
+  final bool isSelected;
+  final bool isAnySelected;
+
+  const ThresholdSlidableAction({
+    super.key,
+    required this.onPressed,
+    required this.backgroundColor,
+    required this.foregroundColor,
+    required this.icon,
+    required this.label,
+    required this.borderRadius,
+    required this.isSelected,
+    required this.isAnySelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final double scale = isSelected ? 1.08 : (isAnySelected ? 0.90 : 1.0);
+    final double opacity = isSelected ? 1.0 : (isAnySelected ? 0.45 : 0.85);
+
+    final Color bg = isSelected 
+        ? foregroundColor.withOpacity(0.24) 
+        : backgroundColor;
+    final Color fg = foregroundColor;
+
+    return AnimatedScale(
+      scale: scale,
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutBack,
+      child: AnimatedOpacity(
+        opacity: opacity,
+        duration: const Duration(milliseconds: 180),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: borderRadius,
+            border: isSelected 
+                ? Border.all(color: foregroundColor.withOpacity(0.6), width: 2.0) 
+                : Border.all(color: Colors.transparent, width: 2.0),
+            boxShadow: isSelected 
+                ? [
+                    BoxShadow(
+                      color: foregroundColor.withOpacity(0.25),
+                      blurRadius: 10,
+                      spreadRadius: 1,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onPressed,
+              borderRadius: borderRadius,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Icon(
+                      icon,
+                      color: fg,
+                      size: 26,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: fg,
+                        fontSize: 11.5,
+                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                        letterSpacing: isSelected ? 0.2 : 0,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

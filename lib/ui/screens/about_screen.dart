@@ -56,7 +56,6 @@ class AboutNFileScreen extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   fontSize: 20,
                   color: theme.colorScheme.onSurface,
-                  fontFamily: 'LexendDeca',
                   letterSpacing: 0.5,
                 ),
               ),
@@ -122,22 +121,11 @@ class AboutNFileScreen extends StatelessWidget {
                             )
                           ],
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(45),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12.0),
-                            child: Image.asset(
-                              'assets/ic_launcher.webp',
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) {
-                                // Fallback icon in case asset load fails
-                                return Icon(
-                                  Broken.folder_open,
-                                  color: theme.colorScheme.primary,
-                                  size: 40,
-                                );
-                              },
-                            ),
+                        child: Center(
+                          child: Icon(
+                            Broken.folder,
+                            color: theme.colorScheme.primary,
+                            size: 44,
                           ),
                         ),
                       ),
@@ -151,7 +139,6 @@ class AboutNFileScreen extends StatelessWidget {
                     style: theme.textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       letterSpacing: 0.8,
-                      fontFamily: 'LexendDeca',
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -168,7 +155,6 @@ class AboutNFileScreen extends StatelessWidget {
                         color: theme.colorScheme.primary,
                         fontSize: 12.5,
                         fontWeight: FontWeight.bold,
-                        fontFamily: 'LexendDeca',
                       ),
                     ),
                   ),
@@ -207,7 +193,6 @@ class AboutNFileScreen extends StatelessWidget {
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.primary,
-                          fontFamily: 'LexendDeca',
                         ),
                       ),
                     ),
@@ -261,7 +246,6 @@ class AboutNFileScreen extends StatelessWidget {
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.primary,
-                          fontFamily: 'LexendDeca',
                         ),
                       ),
                     ),
@@ -310,7 +294,6 @@ class AboutNFileScreen extends StatelessWidget {
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: theme.colorScheme.onSurface.withOpacity(0.5),
-                      fontFamily: 'LexendDeca',
                     ),
                   ),
                   const SizedBox(height: 4),

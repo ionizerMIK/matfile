@@ -164,6 +164,113 @@ class AppOptionsSheet extends StatelessWidget {
                   });
                 },
               ),
+            if (app.enabled)
+              _buildBottomSheetActionItem(
+                theme: theme,
+                icon: Broken.toggle_off,
+                label: 'Disable App (Root/Shizuku)',
+                color: Colors.amber,
+                onTap: () async {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Disabling application...')),
+                  );
+                  final success = await AppManagerService.disableApp(app.packageName);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          success
+                              ? 'App disabled successfully'
+                              : 'Failed to disable app (Root/Shizuku not available)',
+                        ),
+                      ),
+                    );
+                    onRefreshNeeded();
+                  }
+                },
+              )
+            else
+              _buildBottomSheetActionItem(
+                theme: theme,
+                icon: Broken.toggle_on,
+                label: 'Enable App (Root/Shizuku)',
+                color: Colors.green,
+                onTap: () async {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Enabling application...')),
+                  );
+                  final success = await AppManagerService.enableApp(app.packageName);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          success
+                              ? 'App enabled successfully'
+                              : 'Failed to enable app (Root/Shizuku not available)',
+                        ),
+                      ),
+                    );
+                    onRefreshNeeded();
+                  }
+                },
+              ),
+            if (app.isSystem)
+              _buildBottomSheetActionItem(
+                theme: theme,
+                icon: Broken.trash,
+                label: 'Debloat System App',
+                color: Colors.redAccent,
+                onTap: () async {
+                  Navigator.pop(context);
+                  final confirm = await showDialog<bool>(
+                    context: context,
+                    builder: (context) {
+                      final theme = Theme.of(context);
+                      return AlertDialog(
+                        backgroundColor: theme.colorScheme.surface,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        title: const Text('Debloat System App', style: TextStyle(fontWeight: FontWeight.bold)),
+                        content: Text('Are you sure you want to debloat ${app.name}? This will uninstall it for the current user using Root/Shizuku.'),
+                        actions: [
+                          TextButton(
+                             onPressed: () => Navigator.pop(context, false),
+                             child: const Text('Cancel'),
+                          ),
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.red,
+                              foregroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            onPressed: () => Navigator.pop(context, true),
+                            child: const Text('Debloat', style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                  if (confirm == true && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Debloating application...')),
+                    );
+                    final success = await AppManagerService.debloatApp(app.packageName);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            success
+                                ? 'App debloated successfully'
+                                : 'Failed to debloat app (Root/Shizuku not available)',
+                          ),
+                        ),
+                      );
+                      onRefreshNeeded();
+                    }
+                  }
+                },
+              ),
           ],
         ),
       ),

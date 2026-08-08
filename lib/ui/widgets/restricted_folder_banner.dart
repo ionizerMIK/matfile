@@ -60,7 +60,7 @@ class RestrictedFolderBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Android 11+ restricts standard access to Android/data and Android/obb folders to protect app data. To view and modify these files, NFile requires advanced permissions.',
+                  'Android restricts standard access to Android/data and Android/obb folders to protect app data. To view and modify these files, NFile requires advanced permissions.',
                   style: TextStyle(fontSize: 14, color: theme.colorScheme.onSurface.withOpacity(0.8), height: 1.4),
                   textAlign: TextAlign.center,
                 ),

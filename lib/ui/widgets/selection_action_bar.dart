@@ -9,6 +9,7 @@ import '../../services/pin_service.dart';
 import 'file_action_dialogs.dart';
 import 'create_archive_dialog.dart';
 import 'file_operation_progress_dialog.dart';
+import 'clipboard_stack_sheet.dart';
 import 'package:share_plus/share_plus.dart';
 import 'batch_rename_dialog.dart';
 import '../../services/folder_share_service.dart';
@@ -23,6 +24,7 @@ class SelectionActionBar extends StatelessWidget {
     final theme = Theme.of(context);
     final selectedCount = provider.selectedPaths.length;
     final hasClipboard = provider.hasClipboard;
+    final clipboardCount = provider.clipboardStackCount;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -151,6 +153,8 @@ class SelectionActionBar extends StatelessWidget {
                       const SnackBar(content: Text('Pasted items successfully')),
                     );
                   }
+                } else if (action == 'clipboard_stack') {
+                  ClipboardStackSheet.show(context);
                 } else if (action == 'select_all') {
                   provider.selectAll();
                 } else if (action == 'share') {
@@ -200,6 +204,20 @@ class SelectionActionBar extends StatelessWidget {
                           Icon(Broken.clipboard, size: 20),
                           SizedBox(width: 12),
                           Text('Paste Here', style: TextStyle(fontWeight: FontWeight.w500)),
+                        ],
+                      ),
+                    ),
+                  if (hasClipboard && clipboardCount > 1)
+                    PopupMenuItem(
+                      value: 'clipboard_stack',
+                      child: Row(
+                        children: [
+                          const Icon(Broken.clipboard_text, size: 20),
+                          const SizedBox(width: 12),
+                          Text(
+                            'Clipboard Stack ($clipboardCount)',
+                            style: const TextStyle(fontWeight: FontWeight.w500),
+                          ),
                         ],
                       ),
                     ),

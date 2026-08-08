@@ -557,7 +557,13 @@ class _ArchiveViewerScreenState extends State<ArchiveViewerScreen> {
                                             children: [
                                               Icon(Broken.document_download, size: 20, color: theme.colorScheme.primary),
                                               const SizedBox(width: 12),
-                                              const Text('Extract to Current Folder', style: TextStyle(fontWeight: FontWeight.w500)),
+                                              const Expanded(
+                                                child: Text(
+                                                  'Extract to Current Folder',
+                                                  style: TextStyle(fontWeight: FontWeight.w500),
+                                                  overflow: TextOverflow.ellipsis,
+                                                ),
+                                              ),
                                             ],
                                           ),
                                         ),

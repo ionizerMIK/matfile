@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../providers/file_manager_provider.dart';
+import '../ui/widgets/save_shared_file_sheet.dart';
 
 class IntentHandlerService {
   static const MethodChannel _channel = MethodChannel('com.rubex.nfile/root_shizuku');
@@ -46,14 +47,12 @@ class IntentHandlerService {
     }
 
     if (context.mounted) {
-      final provider = context.read<FileManagerProvider>();
-
-      // Bypass "open-with" sheet/loop for incoming file intents by opening natively directly if supported
-      if (provider.hasNativeViewer(targetPath)) {
-        await provider.openFileNatively(context, targetPath);
-      } else {
-        await provider.openFile(context, targetPath);
-      }
+      await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => SaveSharedFileBottomSheet(sharedFilePath: targetPath),
+      );
     }
   }
 

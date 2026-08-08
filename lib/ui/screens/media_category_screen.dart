@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:photo_manager/photo_manager.dart';
-import 'package:on_audio_query/on_audio_query.dart';
+import '../../models/song_model.dart';
 import 'package:intl/intl.dart';
 import '../../providers/media_provider.dart';
 import '../../providers/file_manager_provider.dart';
@@ -12,8 +12,7 @@ import '../../services/preferences_service.dart';
 import '../../core/utils.dart';
 import '../../services/app_manager_service.dart';
 import 'image_viewer_screen.dart';
-import 'video_player/video_player_screen.dart';
-import 'audio_player/audio_player_screen.dart';
+import 'package:open_filex/open_filex.dart';
 import 'document_viewer_screen.dart';
 import '../../core/icon_fonts/broken_icons.dart';
 import 'package:share_plus/share_plus.dart';
@@ -1413,16 +1412,7 @@ class _MediaCategoryScreenState extends State<MediaCategoryScreen>
               } else {
                 final file = await item.file;
                 if (file != null && mounted) {
-                  Navigator.push(
-                    context,
-                    _slideRoute(
-                      VideoPlayerScreen(
-                        videoPath: file.path,
-                        playlist: videoList,
-                        initialIndex: videoList.indexOf(item),
-                      ),
-                    ),
-                  );
+                  await OpenFilex.open(file.path);
                 }
               }
             },
@@ -1430,20 +1420,11 @@ class _MediaCategoryScreenState extends State<MediaCategoryScreen>
           )
         else
           GestureDetector(
-            onTap: () {
+            onTap: () async {
               if (_isSelectionMode) {
                 _toggleSelection(path, null);
               } else {
-                Navigator.push(
-                  context,
-                  _slideRoute(
-                    VideoPlayerScreen(
-                      videoPath: path,
-                      playlist: videoList,
-                      initialIndex: videoList.indexOf(item),
-                    ),
-                  ),
-                );
+                await OpenFilex.open(path);
               }
             },
             onLongPress: () => _toggleSelection(path, null),
@@ -1583,27 +1564,11 @@ class _MediaCategoryScreenState extends State<MediaCategoryScreen>
     final path = audio.data;
     return ListTile(
       key: ValueKey(path),
-      onTap: () {
+      onTap: () async {
         if (_isSelectionMode) {
           _toggleSelection(path, null);
         } else {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (context, animation, secondaryAnimation) => AudioPlayerScreen(
-                audioPath: path,
-                title: audio.title,
-                artist: audio.artist ?? 'Unknown Artist',
-                allSongs: audios,
-                initialIndex: index,
-              ),
-              transitionsBuilder: (context, animation, secondaryAnimation, child) => SlideTransition(
-                position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
-                child: child,
-              ),
-              transitionDuration: const Duration(milliseconds: 400),
-            ),
-          );
+          await OpenFilex.open(path);
         }
       },
       onLongPress: () => _toggleSelection(path, null),
@@ -1613,15 +1578,7 @@ class _MediaCategoryScreenState extends State<MediaCategoryScreen>
             width: 50,
             height: 50,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), color: theme.colorScheme.primaryContainer),
-            child: QueryArtworkWidget(
-              id: audio.id,
-              type: ArtworkType.AUDIO,
-              artworkBorder: BorderRadius.circular(10),
-              artworkFit: BoxFit.cover,
-              artworkWidth: 50,
-              artworkHeight: 50,
-              nullArtworkWidget: Icon(Icons.music_note, size: 26, color: theme.colorScheme.onPrimaryContainer),
-            ),
+            child: Icon(Icons.music_note, size: 26, color: theme.colorScheme.onPrimaryContainer),
           ),
           if (_isSelectionMode || isSelected)
             Positioned(

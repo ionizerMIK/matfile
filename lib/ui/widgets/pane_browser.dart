@@ -13,7 +13,6 @@ import '../../models/drag_payload.dart';
 import '../../models/file_filter_type.dart';
 import '../../core/icon_fonts/broken_icons.dart';
 import 'drag_drop_action_dialog.dart';
-import 'package:on_audio_query/on_audio_query.dart';
 import '../../services/app_manager_service.dart';
 import '../../core/utils.dart';
 import 'file_item.dart';
@@ -572,11 +571,10 @@ class _PaneBrowserState extends State<PaneBrowser> {
                                                       if (item.isDirectory) {
                                                         final itemLongPress = () {
                                                           _activatePane(provider);
-                                                          if (isSelectionMode && isSelected) {
-                                                            SelectionContextBottomSheet.show(context, provider, item.path);
-                                                          } else {
+                                                          if (!provider.selectedPaths.contains(item.path)) {
                                                             provider.toggleSelection(item.path);
                                                           }
+                                                          SelectionContextBottomSheet.show(context, provider, item.path);
                                                         };
                                                         return DragDropHandler(
                                                           path: item.path,
@@ -603,11 +601,10 @@ class _PaneBrowserState extends State<PaneBrowser> {
                                                       } else {
                                                         final itemLongPress = () {
                                                           _activatePane(provider);
-                                                          if (isSelectionMode && isSelected) {
-                                                            SelectionContextBottomSheet.show(context, provider, item.path);
-                                                          } else {
+                                                          if (!provider.selectedPaths.contains(item.path)) {
                                                             provider.toggleSelection(item.path);
                                                           }
+                                                          SelectionContextBottomSheet.show(context, provider, item.path);
                                                         };
                                                         return DragDropHandler(
                                                           path: item.path,
@@ -690,11 +687,10 @@ class _PaneBrowserState extends State<PaneBrowser> {
 
     final itemLongPress = () {
       _activatePane(provider);
-      if (isSelectionMode && isSelected) {
-        SelectionContextBottomSheet.show(context, provider, folder.path);
-      } else {
+      if (!provider.selectedPaths.contains(folder.path)) {
         provider.toggleSelection(folder.path);
       }
+      SelectionContextBottomSheet.show(context, provider, folder.path);
     };
 
     return DragDropHandler(
@@ -857,11 +853,10 @@ class _PaneBrowserState extends State<PaneBrowser> {
 
     final itemLongPress = () {
       _activatePane(provider);
-      if (isSelectionMode && isSelected) {
-        SelectionContextBottomSheet.show(context, provider, file.path);
-      } else {
+      if (!provider.selectedPaths.contains(file.path)) {
         provider.toggleSelection(file.path);
       }
+      SelectionContextBottomSheet.show(context, provider, file.path);
     };
 
     return DragDropHandler(
@@ -1066,7 +1061,6 @@ class _CompactMediaThumbnail extends StatefulWidget {
 class _CompactMediaThumbnailState extends State<_CompactMediaThumbnail> {
   static final Map<String, Uint8List?> _apkIconCache = {};
   Uint8List? _videoThumb;
-  Uint8List? _audioThumb;
   Uint8List? _apkIcon;
 
   @override
@@ -1075,8 +1069,6 @@ class _CompactMediaThumbnailState extends State<_CompactMediaThumbnail> {
     final lowerPath = widget.file.path.toLowerCase();
     if (FileUtils.isVideo(widget.file.path)) {
       _loadVideoThumb();
-    } else if (FileUtils.isAudio(widget.file.path)) {
-      _loadAudioThumb();
     } else if (lowerPath.endsWith('.apk') || lowerPath.endsWith('.xapk') || lowerPath.endsWith('.apks') || lowerPath.endsWith('.apkm')) {
       _loadApkIcon();
     }
@@ -1104,26 +1096,6 @@ class _CompactMediaThumbnailState extends State<_CompactMediaThumbnail> {
     } catch (_) {}
   }
 
-  Future<void> _loadAudioThumb() async {
-    if (!mounted) return;
-    try {
-      final mediaProvider = context.read<MediaProvider>();
-      final match = mediaProvider.audios.where((s) => s.data == widget.file.path).firstOrNull;
-      if (match != null) {
-        final artwork = await OnAudioQuery().queryArtwork(
-          match.id,
-          ArtworkType.AUDIO,
-          size: 150,
-          quality: 50,
-        );
-        if (mounted && artwork != null && artwork.isNotEmpty) {
-          setState(() {
-            _audioThumb = artwork;
-          });
-        }
-      }
-    } catch (_) {}
-  }
 
   Future<void> _loadVideoThumb() async {
     if (!mounted) return;
@@ -1239,27 +1211,6 @@ class _CompactMediaThumbnailState extends State<_CompactMediaThumbnail> {
       );
     }
 
-    if (isAud && _audioThumb != null) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.memory(
-            _audioThumb!,
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-            errorBuilder: (context, error, stackTrace) => Icon(Broken.music, color: widget.iconColor, size: 18),
-          ),
-          Center(
-            child: Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(color: Colors.black.withOpacity(0.6), shape: BoxShape.circle),
-              child: Icon(Broken.music, color: Colors.white, size: 10),
-            ),
-          ),
-        ],
-      );
-    }
 
     return Icon(
       FileUtils.getIconForFile(widget.file.path),

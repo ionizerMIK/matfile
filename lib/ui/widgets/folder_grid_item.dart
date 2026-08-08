@@ -242,30 +242,6 @@ class FolderGridItem extends StatelessWidget {
                   child: const Icon(Icons.push_pin_rounded, size: 12, color: Colors.white),
                 ),
               ),
-            if (!isSelected && !context.select<FileManagerProvider, bool>((p) => p.hideActionMenuButtons))
-              Positioned(
-                top: 4,
-                right: 4,
-                child: PopupMenuButton<String>(
-                  icon: const NfileIcon(Broken.more, size: 20),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  position: PopupMenuPosition.under,
-                  elevation: 8,
-                  onSelected: onAction,
-                  itemBuilder: (context) {
-                    return [
-                      const PopupMenuItem(value: 'archive', child: Row(children: [NfileIcon(Broken.box_add, size: 20), SizedBox(width: 12), Text('Archive', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'copy', child: Row(children: [NfileIcon(Broken.document_copy, size: 20), SizedBox(width: 12), Text('Copy', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'cut', child: Row(children: [NfileIcon(Broken.scissor, size: 20), SizedBox(width: 12), Text('Cut', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(value: 'rename', child: Row(children: [NfileIcon(Broken.edit, size: 20), SizedBox(width: 12), Text('Rename', style: TextStyle(fontWeight: FontWeight.w500))])),
-                      const PopupMenuItem(
-                        value: 'delete',
-                        child: Row(children: [NfileIcon(Broken.trash, size: 20, color: Colors.redAccent), SizedBox(width: 12), Text('Delete', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w500))]),
-                      ),
-                    ];
-                  },
-                ),
-              ),
           ],
         ),
       ),

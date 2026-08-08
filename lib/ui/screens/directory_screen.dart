@@ -3,6 +3,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:provider/provider.dart';
 import 'package:path/path.dart' as p;
 import '../../providers/file_manager_provider.dart';
+import '../../core/utils.dart';
+import '../widgets/nfile_icon.dart';
 import '../../providers/media_provider.dart';
 import '../../models/file_filter_type.dart';
 import '../../models/drag_payload.dart';
@@ -19,6 +21,7 @@ import '../widgets/batch_rename_dialog.dart';
 import '../widgets/selection_action_bar.dart';
 import '../widgets/selection_context_bottom_sheet.dart';
 import '../widgets/file_operation_progress_dialog.dart';
+import '../widgets/clipboard_stack_sheet.dart';
 import '../widgets/nfile_drawer.dart';
 import '../../core/icon_fonts/broken_icons.dart';
 import 'global_search_screen.dart';
@@ -1178,7 +1181,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: theme.colorScheme.primary,
-                              fontFamily: 'LexendDeca',
                             ),
                           ),
                           IconButton(
@@ -1560,6 +1562,35 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                       ),
                                     );
                                   }
+                                } else if (action == 'archive') {
+                                  final selectedPaths = provider.selectedPaths.toList();
+                                  if (selectedPaths.isNotEmpty) {
+                                    final res = await CreateArchiveDialog.show(
+                                      context,
+                                      initialName: p.basename(provider.currentPath).isEmpty ? 'archive' : p.basename(provider.currentPath),
+                                      isMultiSelection: selectedPaths.length > 1,
+                                    );
+                                    if (res != null) {
+                                      await provider.createArchive(
+                                        archiveName: res.archiveName,
+                                        format: res.format,
+                                        compressionLevel: res.compressionLevel,
+                                        password: res.password,
+                                        splitSizeMB: res.splitSizeMB,
+                                        deleteSource: res.deleteSource,
+                                        separateArchives: res.separateArchives,
+                                        targetPaths: selectedPaths,
+                                        context: context,
+                                      );
+                                      provider.clearSelection();
+                                    }
+                                  }
+                                } else if (action == 'extract') {
+                                  final selectedPaths = provider.selectedPaths.toList();
+                                  if (selectedPaths.isNotEmpty) {
+                                    await provider.extractArchiveDirectly(context, selectedPaths.first);
+                                    provider.clearSelection();
+                                  }
                                 } else if (action == 'properties') {
                                   final selectedPaths = provider.selectedPaths
                                       .toList();
@@ -1633,6 +1664,37 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                               ? 'Unpin from Top'
                                               : 'Pin to Top',
                                           style: const TextStyle(
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (selected.length == 1 && FileUtils.isArchive(selected.first))
+                                    const PopupMenuItem<String>(
+                                      value: 'extract',
+                                      child: Row(
+                                        children: [
+                                          NfileIcon(Broken.archive, size: 20),
+                                          SizedBox(width: 12),
+                                          Text(
+                                            'Extract',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  const PopupMenuItem<String>(
+                                    value: 'archive',
+                                    child: Row(
+                                      children: [
+                                        NfileIcon(Broken.box_add, size: 20),
+                                        SizedBox(width: 12),
+                                        Text(
+                                          'Archive',
+                                          style: TextStyle(
                                             fontWeight: FontWeight.w500,
                                           ),
                                         ),
@@ -2519,15 +2581,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     bottom: provider.showBottomActionBar ? 0 : 16,
                   ),
                   child: GestureDetector(
-                    onLongPress: () {
-                      provider.clearClipboard();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Action cancelled / Clipboard cleared'),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    },
+                    onLongPress: () => ClipboardStackSheet.show(context),
                     onDoubleTap: () async {
                       FileOperationProgressDialog.show(context, provider);
                       await provider.pasteFile(context, clearAfterPaste: false);
@@ -2542,24 +2596,55 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                         );
                       }
                     },
-                    child: FloatingActionButton.extended(
-                      onPressed: () async {
-                        FileOperationProgressDialog.show(context, provider);
-                        await provider.pasteFile(
-                          context,
-                          clearAfterPaste: true,
-                        );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Pasted successfully'),
-                              behavior: SnackBarBehavior.floating,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        FloatingActionButton.extended(
+                          onPressed: () async {
+                            FileOperationProgressDialog.show(context, provider);
+                            await provider.pasteFile(
+                              context,
+                              clearAfterPaste: true,
+                            );
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Pasted successfully'),
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
+                          },
+                          icon: const Icon(Broken.clipboard),
+                          label: const Text('Paste Here'),
+                        ),
+                        if (provider.clipboardStackCount > 1)
+                          Positioned(
+                            top: -6,
+                            right: -6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.tertiary,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: theme.colorScheme.surface,
+                                  width: 2,
+                                ),
+                              ),
+                              child: Text(
+                                '${provider.clipboardStackCount}',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: theme.colorScheme.onTertiary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Broken.clipboard),
-                      label: const Text('Paste Here'),
+                          ),
+                      ],
                     ),
                   ),
                 );
@@ -2755,7 +2840,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     final activeTab = provider.activeTab;
     return Container(
       height: 56,
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -2779,7 +2864,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 8,
+                  vertical: 6,
                 ),
                 decoration: BoxDecoration(
                   color: isSelected
@@ -2806,6 +2891,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     Text(
                       filter,
                       style: TextStyle(
+                        fontSize: 13,
                         fontWeight: isSelected
                             ? FontWeight.w600
                             : FontWeight.w500,

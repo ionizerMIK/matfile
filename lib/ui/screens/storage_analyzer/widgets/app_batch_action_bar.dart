@@ -112,6 +112,213 @@ class AppBatchActionBar extends StatelessWidget {
     AppManagerService.batchShareAppApks(appsToShare);
   }
 
+  Future<void> _handleBatchDisable(BuildContext context) async {
+    if (selectedPackages.isEmpty) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final theme = Theme.of(context);
+        return AlertDialog(
+          backgroundColor: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Disable Apps', style: TextStyle(fontWeight: FontWeight.bold)),
+          content: Text('Are you sure you want to disable ${selectedPackages.length} selected app(s) via Root/Shizuku?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.amber,
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Disable', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm == true) {
+      final List<String> toDisable = selectedPackages.toList();
+      onClearSelection();
+
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 20),
+              Expanded(child: Text("Disabling selected apps...")),
+            ],
+          ),
+        ),
+      );
+
+      try {
+        await AppManagerService.batchDisableApps(toDisable);
+        if (context.mounted) {
+          Navigator.pop(context); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Successfully disabled selected apps')),
+          );
+          onRefreshNeeded();
+        }
+      } catch (e) {
+        if (context.mounted) {
+          Navigator.pop(context); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to disable some apps: $e')),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _handleBatchEnable(BuildContext context) async {
+    if (selectedPackages.isEmpty) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final theme = Theme.of(context);
+        return AlertDialog(
+          backgroundColor: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Enable Apps', style: TextStyle(fontWeight: FontWeight.bold)),
+          content: Text('Are you sure you want to enable ${selectedPackages.length} selected app(s) via Root/Shizuku?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Enable', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm == true) {
+      final List<String> toEnable = selectedPackages.toList();
+      onClearSelection();
+
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 20),
+              Expanded(child: Text("Enabling selected apps...")),
+            ],
+          ),
+        ),
+      );
+
+      try {
+        await AppManagerService.batchEnableApps(toEnable);
+        if (context.mounted) {
+          Navigator.pop(context); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Successfully enabled selected apps')),
+          );
+          onRefreshNeeded();
+        }
+      } catch (e) {
+        if (context.mounted) {
+          Navigator.pop(context); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to enable some apps: $e')),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _handleBatchDebloat(BuildContext context) async {
+    if (selectedPackages.isEmpty) return;
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final theme = Theme.of(context);
+        return AlertDialog(
+          backgroundColor: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Debloat System Apps', style: TextStyle(fontWeight: FontWeight.bold)),
+          content: Text('Are you sure you want to debloat ${selectedPackages.length} selected system app(s) via Root/Shizuku? This uninstalls them for user 0.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Debloat', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirm == true) {
+      final List<String> toDebloat = selectedPackages.toList();
+      onClearSelection();
+
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 20),
+              Expanded(child: Text("Debloating selected apps...")),
+            ],
+          ),
+        ),
+      );
+
+      try {
+        await AppManagerService.batchDebloatApps(toDebloat);
+        if (context.mounted) {
+          Navigator.pop(context); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Successfully debloated selected apps')),
+          );
+          onRefreshNeeded();
+        }
+      } catch (e) {
+        if (context.mounted) {
+          Navigator.pop(context); // Close loading dialog
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to debloat some apps: $e')),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -174,24 +381,78 @@ class AppBatchActionBar extends StatelessWidget {
                       onPressed: _handleBatchShare,
                     ),
                   ),
-                  if (canUninstall) ...[
-                    const SizedBox(width: 8),
-                    // Batch Uninstall
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        icon: const Icon(Broken.trash, size: 18),
-                        label: const Text('Uninstall', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red.withOpacity(0.15),
-                          foregroundColor: Colors.red,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          elevation: 0,
-                        ),
-                        onPressed: () => _handleBatchUninstall(context),
+                  const SizedBox(width: 8),
+                  // More Options Popup Menu
+                  PopupMenuButton<String>(
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    icon: Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        Icons.more_vert_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 20,
                       ),
                     ),
-                  ],
+                    onSelected: (val) {
+                      if (val == 'uninstall') {
+                        _handleBatchUninstall(context);
+                      } else if (val == 'disable') {
+                        _handleBatchDisable(context);
+                      } else if (val == 'enable') {
+                        _handleBatchEnable(context);
+                      } else if (val == 'debloat') {
+                        _handleBatchDebloat(context);
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      if (canUninstall)
+                        const PopupMenuItem(
+                          value: 'uninstall',
+                          child: Row(
+                            children: [
+                              Icon(Broken.trash, size: 18, color: Colors.redAccent),
+                              SizedBox(width: 10),
+                              Text('Uninstall Selected'),
+                            ],
+                          ),
+                        ),
+                      const PopupMenuItem(
+                        value: 'disable',
+                        child: Row(
+                          children: [
+                            Icon(Broken.toggle_off, size: 18, color: Colors.amber),
+                            SizedBox(width: 10),
+                            Text('Disable (Root/Shizuku)'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'enable',
+                        child: Row(
+                          children: [
+                            Icon(Broken.toggle_on, size: 18, color: Colors.green),
+                            SizedBox(width: 10),
+                            Text('Enable (Root/Shizuku)'),
+                          ],
+                        ),
+                      ),
+                      if (!canUninstall) // system apps tab
+                        const PopupMenuItem(
+                          value: 'debloat',
+                          child: Row(
+                            children: [
+                              Icon(Broken.trash, size: 18, color: Colors.redAccent),
+                              SizedBox(width: 10),
+                              Text('Debloat (Root/Shizuku)'),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),

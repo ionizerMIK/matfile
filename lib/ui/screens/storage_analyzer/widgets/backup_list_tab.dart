@@ -183,6 +183,7 @@ class _BackupListTabState extends State<BackupListTab> {
                         installTime: item['installTime'],
                         sourceDir: apkPath,
                         splitSourceDirs: const [],
+                        enabled: true,
                       ),
                     );
                   },

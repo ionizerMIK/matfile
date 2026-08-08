@@ -105,10 +105,13 @@ class AppListTab extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: _AppIconWidget(
-                        packageName: app.packageName,
-                        iconCache: iconCache,
-                        size: 26,
+                      child: Opacity(
+                        opacity: app.enabled ? 1.0 : 0.5,
+                        child: _AppIconWidget(
+                          packageName: app.packageName,
+                          iconCache: iconCache,
+                          size: 26,
+                        ),
                       ),
                     ),
                   ),
@@ -117,14 +120,40 @@ class AppListTab extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          app.name,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                app.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                  color: app.enabled ? null : theme.textTheme.bodyLarge?.color?.withOpacity(0.6),
+                                  decoration: app.enabled ? null : TextDecoration.lineThrough,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (!app.enabled) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.errorContainer.withOpacity(0.4),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Disabled',
+                                  style: TextStyle(
+                                    color: theme.colorScheme.error,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         const SizedBox(height: 2),
                         Text(

@@ -4,7 +4,6 @@ import android.content.pm.PackageManager
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInstaller
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
@@ -12,7 +11,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.webkit.MimeTypeMap
 import android.provider.DocumentsContract
-import com.ryanheise.audioservice.AudioServiceFragmentActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import rikka.shizuku.Shizuku
@@ -37,7 +36,7 @@ import android.app.AppOpsManager
 import android.os.storage.StorageManager
 import android.os.Process
 
-class MainActivity : AudioServiceFragmentActivity() {
+class MainActivity : FlutterFragmentActivity() {
     private val CHANNEL = "com.rubex.nfile/root_shizuku"
     private val SHIZUKU_REQUEST_CODE = 10001
     private val executor = Executors.newCachedThreadPool()
@@ -77,11 +76,7 @@ class MainActivity : AudioServiceFragmentActivity() {
 
         try {
             val filter = IntentFilter(ACTION_CANCEL_OPERATION)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(cancelReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-            } else {
-                registerReceiver(cancelReceiver, filter)
-            }
+            registerReceiver(cancelReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -408,10 +403,8 @@ class MainActivity : AudioServiceFragmentActivity() {
                         try {
                             val aliases = listOf(
                                 "com.rubex.nfile.MainActivityDefault",
-                                "com.rubex.nfile.MainActivityLogo1",
                                 "com.rubex.nfile.MainActivityLogo2",
-                                "com.rubex.nfile.MainActivityLogo3",
-                                "com.rubex.nfile.MainActivityLogo4"
+                                "com.rubex.nfile.MainActivityLogo3"
                             )
 
                             for (alias in aliases) {
@@ -612,28 +605,24 @@ class MainActivity : AudioServiceFragmentActivity() {
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.rubex.nfile/gesture_exclusion").setMethodCallHandler { call, result ->
             if (call.method == "setSystemGestureExclusionRects") {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val rectsArg = call.argument<List<Map<String, Int>>>("rects")
-                    val exclusionRects = mutableListOf<android.graphics.Rect>()
-                    if (rectsArg != null) {
-                        for (r in rectsArg) {
-                            val left = r["left"] ?: 0
-                            val top = r["top"] ?: 0
-                            val right = r["right"] ?: 0
-                            val bottom = r["bottom"] ?: 0
-                            exclusionRects.add(android.graphics.Rect(left, top, right, bottom))
-                        }
+                val rectsArg = call.argument<List<Map<String, Int>>>("rects")
+                val exclusionRects = mutableListOf<android.graphics.Rect>()
+                if (rectsArg != null) {
+                    for (r in rectsArg) {
+                        val left = r["left"] ?: 0
+                        val top = r["top"] ?: 0
+                        val right = r["right"] ?: 0
+                        val bottom = r["bottom"] ?: 0
+                        exclusionRects.add(android.graphics.Rect(left, top, right, bottom))
                     }
-                    runOnUiThread {
-                        try {
-                            window.decorView.systemGestureExclusionRects = exclusionRects
-                            result.success(true)
-                        } catch (e: Exception) {
-                            result.error("ERROR", e.message, null)
-                        }
+                }
+                runOnUiThread {
+                    try {
+                        window.decorView.systemGestureExclusionRects = exclusionRects
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("ERROR", e.message, null)
                     }
-                } else {
-                    result.success(false)
                 }
             } else {
                 result.notImplemented()
@@ -650,11 +639,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                             putExtra("ip", ip)
                             putExtra("port", port)
                         }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            startForegroundService(intent)
-                        } else {
-                            startService(intent)
-                        }
+                        startForegroundService(intent)
                         result.success(true)
                     } catch (e: Exception) {
                         result.error("START_FAILED", e.message, null)
@@ -683,11 +668,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                             putExtra("url", url)
                             putExtra("isInternet", isInternet)
                         }
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            startForegroundService(intent)
-                        } else {
-                            startService(intent)
-                        }
+                        startForegroundService(intent)
                         result.success(true)
                     } catch (e: Exception) {
                         result.error("START_FAILED", e.message, null)
@@ -712,12 +693,10 @@ class MainActivity : AudioServiceFragmentActivity() {
             val channelId = "nfile_archive_channel"
             val channelName = "NFile Archive Operations"
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val channel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Shows progress of file compression and extraction"
-                }
-                notificationManager.createNotificationChannel(channel)
+            val channel = NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Shows progress of file compression and extraction"
             }
+            notificationManager.createNotificationChannel(channel)
 
             when (call.method) {
                 "showProgressNotification" -> {
@@ -740,7 +719,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                         this@MainActivity,
                         id,
                         cancelIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
 
                     val openIntent = Intent(this@MainActivity, MainActivity::class.java).apply {
@@ -750,7 +729,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                         this@MainActivity,
                         0,
                         openIntent,
-                        PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
 
                     val builder = NotificationCompat.Builder(this@MainActivity, channelId)
@@ -811,11 +790,7 @@ class MainActivity : AudioServiceFragmentActivity() {
                 
                 // Create a status intent
                 val intent = Intent("com.rubex.nfile.INSTALL_STATUS")
-                val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-                } else {
-                    PendingIntent.FLAG_UPDATE_CURRENT
-                }
+                val flags = PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 val pendingIntent = PendingIntent.getBroadcast(this, sessionId, intent, flags)
                 
                 session.commit(pendingIntent.intentSender)
@@ -839,7 +814,7 @@ class MainActivity : AudioServiceFragmentActivity() {
         var storageUuid: java.util.UUID? = null
         var user: android.os.UserHandle? = null
 
-        if (hasUsageStats && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (hasUsageStats) {
             try {
                 storageStatsManager = getSystemService(Context.STORAGE_STATS_SERVICE) as? StorageStatsManager
                 storageUuid = StorageManager.UUID_DEFAULT
@@ -858,7 +833,7 @@ class MainActivity : AudioServiceFragmentActivity() {
             val apkSize = if (apkFile.exists()) apkFile.length() else 0L
             
             var totalSize = apkSize
-            if (storageStatsManager != null && storageUuid != null && user != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (storageStatsManager != null && storageUuid != null && user != null) {
                 try {
                     val stats = storageStatsManager.queryStatsForPackage(storageUuid, packageName, user)
                     totalSize = stats.appBytes + stats.dataBytes + stats.cacheBytes
@@ -884,7 +859,8 @@ class MainActivity : AudioServiceFragmentActivity() {
                 "isSystem" to isSystem,
                 "installTime" to installTime,
                 "sourceDir" to appInfo.sourceDir,
-                "splitSourceDirs" to splitDirs
+                "splitSourceDirs" to splitDirs,
+                "enabled" to appInfo.enabled
             )
             resultList.add(appMap)
         }
@@ -1028,11 +1004,7 @@ class MainActivity : AudioServiceFragmentActivity() {
     private fun isUsageStatsPermissionGranted(): Boolean {
         return try {
             val appOps = getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
-            } else {
-                appOps.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
-            }
+            val mode = appOps.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName)
             mode == AppOpsManager.MODE_ALLOWED
         } catch (e: Exception) {
             false

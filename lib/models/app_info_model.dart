@@ -7,6 +7,7 @@ class AppInfoModel {
   final DateTime installTime;
   final String sourceDir;
   final List<String> splitSourceDirs;
+  final bool enabled;
 
   AppInfoModel({
     required this.name,
@@ -17,6 +18,7 @@ class AppInfoModel {
     required this.installTime,
     required this.sourceDir,
     required this.splitSourceDirs,
+    required this.enabled,
   });
 
   factory AppInfoModel.fromMap(Map<dynamic, dynamic> map) {
@@ -29,6 +31,7 @@ class AppInfoModel {
       installTime: DateTime.fromMillisecondsSinceEpoch(map['installTime'] as int? ?? 0),
       sourceDir: map['sourceDir'] ?? '',
       splitSourceDirs: List<String>.from(map['splitSourceDirs'] ?? []),
+      enabled: map['enabled'] as bool? ?? true,
     );
   }
 }

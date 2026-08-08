@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:photo_manager/photo_manager.dart';
-import 'package:on_audio_query/on_audio_query.dart';
+import '../models/song_model.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -460,8 +460,6 @@ class MediaProvider extends ChangeNotifier {
   bool get isLoaded => _isLoaded;
   MediaSortOrder get sortOrder => _sortOrder;
 
-  final OnAudioQuery _audioQuery = OnAudioQuery();
-
   void toggleCategory(String label) {
     if (_activeCategories.contains(label)) {
       if (_activeCategories.length > 1) {
@@ -774,7 +772,7 @@ class MediaProvider extends ChangeNotifier {
 
     bool hasAudioPermission = false;
     try {
-      hasAudioPermission = await _audioQuery.permissionsStatus();
+      hasAudioPermission = await Permission.audio.isGranted;
     } catch (_) {}
 
     if (ps.isAuth || isStorageGranted) {
@@ -874,7 +872,7 @@ class MediaProvider extends ChangeNotifier {
             } catch (_) {}
 
             try {
-              hasAudioPermission = await _audioQuery.permissionsStatus();
+              hasAudioPermission = await Permission.audio.isGranted;
               if (!hasAudioPermission) {
                 final status = await Permission.audio.request();
                 hasAudioPermission = status.isGranted;
@@ -984,26 +982,50 @@ class MediaProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
+  static const List<String> _audioExtensions = [
+    '.mp3',
+    '.m4a',
+    '.wav',
+    '.flac',
+    '.ogg',
+    '.aac',
+    '.wma',
+    '.opus',
+  ];
+
   Future<void> _loadAudios() async {
     try {
-      bool isStorageGranted = false;
-      try {
-        isStorageGranted = await Permission.storage.isGranted || await Permission.manageExternalStorage.isGranted;
-      } catch (_) {}
+      final aud = <SongModel>[];
+      final searchDirs = await _getUserSearchDirs();
+      final excluded = _excludedDefaultPaths['Audio'] ?? [];
 
-      if (!isStorageGranted) {
-        final hasPerm = await _audioQuery.permissionsStatus();
-        if (!hasPerm) {
-          _audios = [];
-          return;
-        }
+      for (final dirPath in searchDirs) {
+        if (_isPathExcluded(dirPath, excluded)) continue;
+        await _scanDirectoryRecursively(
+          dirPath,
+          (ext) => _audioExtensions.contains(ext),
+          (file) {
+            try {
+              final length = file.lengthSync();
+              final modifiedSecs = file.statSync().modified.millisecondsSinceEpoch ~/ 1000;
+              final songMap = {
+                'id': file.path.hashCode,
+                'data': file.path,
+                'title': p.basenameWithoutExtension(file.path),
+                'artist': 'Unknown Artist',
+                'album': 'Local Folder',
+                'size': length,
+                'displayName': p.basename(file.path),
+                'displayNameWOExt': p.basenameWithoutExtension(file.path),
+                'date_added': modifiedSecs,
+                'date_modified': modifiedSecs,
+              };
+              aud.add(SongModel(songMap));
+            } catch (_) {}
+          },
+        );
       }
-      _audios = await _audioQuery.querySongs(
-        sortType: null,
-        orderType: OrderType.ASC_OR_SMALLER,
-        uriType: UriType.EXTERNAL,
-        ignoreCase: true,
-      );
+      _audios = aud;
     } catch (_) {
       _audios = [];
     }

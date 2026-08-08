@@ -5,6 +5,7 @@ import 'package:archive/archive_io.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import '../models/app_info_model.dart';
+import 'root_shizuku_service.dart';
 
 class AppManagerService {
   static const MethodChannel _channel = MethodChannel('com.rubex.nfile/root_shizuku');
@@ -291,6 +292,58 @@ class AppManagerService {
     } catch (e) {
       debugPrint('Error installing split APKs: $e');
       return false;
+    }
+  }
+
+  // --- Root / Shizuku App Control Features ---
+
+  static Future<bool> _executeShellCommand(String cmd) async {
+    try {
+      final status = await RootShizukuService.checkStatus();
+      if (status.isRootAvailable) {
+        await RootShizukuService.runCommand(cmd, useRoot: true);
+        return true;
+      } else if (status.isShizukuAvailable) {
+        if (!status.shizukuPermissionGranted) {
+          final granted = await RootShizukuService.requestShizukuPermission();
+          if (!granted) return false;
+        }
+        await RootShizukuService.runCommand(cmd, useRoot: false);
+        return true;
+      }
+    } catch (e) {
+      debugPrint('Error executing shell command: $e');
+    }
+    return false;
+  }
+
+  static Future<bool> disableApp(String packageName) async {
+    return await _executeShellCommand('pm disable-user --user 0 $packageName');
+  }
+
+  static Future<bool> enableApp(String packageName) async {
+    return await _executeShellCommand('pm enable $packageName');
+  }
+
+  static Future<bool> debloatApp(String packageName) async {
+    return await _executeShellCommand('pm uninstall -k --user 0 $packageName');
+  }
+
+  static Future<void> batchDisableApps(List<String> packageNames) async {
+    for (final pkg in packageNames) {
+      await disableApp(pkg);
+    }
+  }
+
+  static Future<void> batchEnableApps(List<String> packageNames) async {
+    for (final pkg in packageNames) {
+      await enableApp(pkg);
+    }
+  }
+
+  static Future<void> batchDebloatApps(List<String> packageNames) async {
+    for (final pkg in packageNames) {
+      await debloatApp(pkg);
     }
   }
 }

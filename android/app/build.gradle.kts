@@ -17,7 +17,7 @@ if (keystorePropertiesFile.exists()) {
 
 android {
     namespace = "com.rubex.nfile"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     ndkVersion = "28.2.13676358"
 
     compileOptions {
@@ -42,18 +42,25 @@ android {
 
     defaultConfig {
         applicationId = "com.rubex.nfile"
-        minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+        minSdk = 36
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         androidResources {
             localeFilters.addAll(listOf("en"))
         }
+        ndk {
+            abiFilters.add("arm64-v8a")
+        }
     }
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (keystorePropertiesFile.exists() && keystoreProperties.containsKey("storeFile")) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -73,7 +80,7 @@ flutter {
 }
 
 // ABI split version code scheme required for F-Droid ABI split support
-val abiCodes = mapOf("armeabi-v7a" to 1, "arm64-v8a" to 2, "x86_64" to 3)
+val abiCodes = mapOf("arm64-v8a" to 2)
 android.applicationVariants.configureEach {
     val variant = this
     variant.outputs.forEach { output ->

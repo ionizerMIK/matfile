@@ -28,6 +28,8 @@ class PreferencesService {
   static const String _keyTrailingInfoType = 'trailing_info_type';
   static const String _keyUseMaterialIcons = 'use_material_icons';
   static const String _keyExitOption = 'exit_option';
+  static const String _keyEnableSwipeActions = 'enable_swipe_actions';
+  static const String _keyEnableSwipeToExecute = 'enable_swipe_to_execute';
 
   static SharedPreferences? _prefs;
 
@@ -82,6 +84,22 @@ class PreferencesService {
 
   static Future<void> saveShowHiddenFiles(bool val) async {
     await _prefs?.setBool(_keyShowHiddenFiles, val);
+  }
+
+  static bool getEnableSwipeActions() {
+    return _prefs?.getBool(_keyEnableSwipeActions) ?? true;
+  }
+
+  static Future<void> saveEnableSwipeActions(bool val) async {
+    await _prefs?.setBool(_keyEnableSwipeActions, val);
+  }
+
+  static bool getEnableSwipeToExecute() {
+    return _prefs?.getBool(_keyEnableSwipeToExecute) ?? true;
+  }
+
+  static Future<void> saveEnableSwipeToExecute(bool val) async {
+    await _prefs?.setBool(_keyEnableSwipeToExecute, val);
   }
 
   static bool getShowFloatingAddButton() {

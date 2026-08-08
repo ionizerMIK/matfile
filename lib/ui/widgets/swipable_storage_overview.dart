@@ -29,7 +29,7 @@ class _SwipableStorageOverviewState extends State<SwipableStorageOverview> {
     final isDark = theme.brightness == Brightness.dark;
 
     final borderCol = isDark ? Colors.white.withOpacity(0.05) : theme.colorScheme.primary.withOpacity(0.08);
-    final double cardHeight = isMultiVolume ? 160.0 : 144.0;
+    final double cardHeight = isMultiVolume ? 176.0 : 160.0;
 
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 16.0, vertical: isMultiVolume ? 8.0 : 4.0),
@@ -97,7 +97,7 @@ class _SwipableStorageOverviewState extends State<SwipableStorageOverview> {
 
     final theme = Theme.of(context);
     final bool isDark = theme.brightness == Brightness.dark;
-    final double pageViewHeight = volumes.length > 1 ? 176.0 : 152.0;
+    final double pageViewHeight = volumes.length > 1 ? 192.0 : 168.0;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
